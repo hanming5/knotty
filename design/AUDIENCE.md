@@ -106,6 +106,6 @@ They are not the experts: [`docs/carpinteria/expertos.md`](../docs/carpinteria/e
    - **Suggest** — what they would change, in their words.
 3. **Every point cites a screen and the exact string** that caused it. "It's confusing" is not a finding; *«"Flecha" en el aviso de entrepaños — Mariana no sabe qué es»* is.
 4. **Tag it** with the ui-review tags (`gap`, `vice`, `lift`, `slop`, `bug`) and note which personas raised it.
-5. **Weigh it.** Raised by one persona: a hypothesis. By three or more, or by the persona the screen is for: a finding that goes into `DECISIONS.md` as `UI-<n>`.
+5. **Weigh it.** Raised by one persona: a hypothesis. By three or more, or by the persona the screen is for: a finding that goes into the [decision history](decisions-history.md) as `UI-<n>`.
 6. **Say what worked.** Each persona names at least one thing they would keep. An audit that only finds faults cannot be trusted to have looked.
 7. **Check the top findings with a real person** before they cost code.

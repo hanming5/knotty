@@ -6,7 +6,7 @@ The design is set in three layers, and a lower one never contradicts an upper on
 
 1. **Brand.** [`brand/`](brand/README.md) holds the identity, the tokens in `src/ui/system/tokens.css`, the type and the voice.
 2. **Product north star.** [`north-star/`](north-star/README.md) holds the reference images every screen is built against and the decisions they carry.
-3. **Per-screen decisions.** [`DECISIONS.md`](DECISIONS.md) is the numbered registry (`UI-<n>`).
+3. **Per-screen decisions.** Start with the [current rules](DECISIONS.md). Follow a numbered link to the [history](decisions-history.md) for the evidence and alternatives.
 
 ## Source of truth
 
@@ -21,8 +21,9 @@ The design is set in three layers, and a lower one never contradicts an upper on
 |---|---|
 | `brand/` | Brand source: identity, guidelines, marketing copy and the map of generated runtime copies (`public/brand/`, PWA icons). Start at `brand/README.md` |
 | `north-star/` | The locked reference images (Studio, Materials, take-away guide, catalog, room, landing, brand guide), their prompts, the type specimen, and the directions set aside |
-| `DECISIONS.md` | Numbered findings registry (`UI-<n>`) |
-| `AUDIENCE.md` | Fictional users for auditing usability and feel; their findings land in `DECISIONS.md` |
+| `DECISIONS.md` | Current screen rules and links to the implementation |
+| `decisions-history.md` | Numbered findings, decisions and outcomes |
+| `AUDIENCE.md` | Fictional users for auditing usability and feel; their findings land in `decisions-history.md` |
 | `assets/` | Captures with example data that the code, the brand kit or a north-star prompt uses: the 3D scenes and the Materials screens. Retake a capture when its screen changes; `desktop-materials-sheets.jpg` and `desktop-scene-apart.jpg` predate the two-ink UI and stay only as prompt inputs for furniture geometry |
 | `references/` | Local device captures, **never committed** (they may contain real photos) |
 

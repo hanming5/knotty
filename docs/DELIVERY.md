@@ -8,7 +8,7 @@ How a change gets from an idea to a merged PR, and where each record lives. This
 |---|---|
 | Planned work and its state | The private GitHub Project #12 (owner `rodacato`) |
 | Decisions, invariants and open questions | [docs/PROPUESTA.md](PROPUESTA.md), as `D<n>` entries (in Spanish) |
-| Design findings | [design/DECISIONS.md](../design/DECISIONS.md), as `UI-<n>` entries |
+| Design findings | [Decision history](../design/decisions-history.md) for numbered findings and [screen rules](../design/DECISIONS.md) for current behavior |
 | The diary of a delivery | Its PR body |
 
 Markdown never tracks the state of work: no TODO lists, no «pending» sections. That is the board's job.
@@ -60,4 +60,4 @@ The «Decisiones» table in [docs/PROPUESTA.md](PROPUESTA.md) is the decision re
 - **Replaced in part:** the old row keeps its text and gains `**Reemplazada en parte por D<n>**: <qué parte>`; the new row says `reemplaza en parte D<m>` next to its date.
 - **Fulfilled:** a decision that described a future step gets `(cumplida: D<n>)`, as D8 does.
 
-An entry is never deleted or renumbered, and the rest of PROPUESTA.md is not rewritten to fit: only these notes change an old row. A screen-level design choice is a `UI-<n>` in [design/DECISIONS.md](../design/DECISIONS.md), under that file's own rules; it gets a `D<n>` too when it changes the product beyond the screen.
+An entry is never deleted or renumbered, and the rest of PROPUESTA.md is not rewritten to fit: only these notes change an old row. A screen-level design choice is a `UI-<n>` in the [decision history](../design/decisions-history.md), following the [recording rules](../design/DECISIONS.md#recording-a-change). It gets a `D<n>` too when it changes the product beyond the screen.
