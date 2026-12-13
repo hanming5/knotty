@@ -1,3 +1,4 @@
+import { PROVIDER_HOSTS, shellmBaseUrl, SHELLM_ERROR } from '../../ports/providerHosts'
 import type { LLMProvider } from '../../ports/LLMProvider'
 import { createExpert, type Content, type Transport } from './common/expert'
 import { ProviderError } from './common/errors'
@@ -49,7 +50,7 @@ function timeoutCut(c: { provider?: CompatibleConnection['provider'] }, seconds:
 /** Does the host answer a GET? If so, what failed was the POST itself. */
 async function answers(c: Pick<CompatibleConnection, 'host' | 'apiKey'>) {
   try {
-    const r = await fetch(`${normalizeHost(c.host)}/v1/models`, { signal: AbortSignal.timeout(5000), headers: c.apiKey ? { authorization: `Bearer ${c.apiKey}` } : {} })
+    const r = await fetch(`${normalizeHost(c.host)}/v1/models`, { redirect: 'error', signal: AbortSignal.timeout(5000), headers: c.apiKey ? { authorization: `Bearer ${c.apiKey}` } : {} })
     return r.ok || r.status === 304
   } catch {
     return false
@@ -69,6 +70,7 @@ async function ask(c: Pick<CompatibleConnection, 'host' | 'apiKey'> & { provider
   try {
     response = await fetch(`${normalizeHost(c.host)}/v1${route}`, {
       ...init,
+      redirect: 'error',
       signal: init.signal ? AbortSignal.any([init.signal, limit]) : limit,
       headers: { 'content-type': 'application/json', ...(c.apiKey ? { authorization: `Bearer ${c.apiKey}` } : {}) },
     })
@@ -145,7 +147,8 @@ class StreamCut extends Error {
 }
 
 
-export function createCompatible(c: CompatibleConnection): LLMProvider {
+export function createCompatible(connection: CompatibleConnection): LLMProvider {
+  const c = connection.provider === 'openai' ? { ...connection, host: PROVIDER_HOSTS.openai } : connection
   const key = normalizeHost(c.host)
   const can = () => capabilities.get(key) ?? { schema: true, images: true, stream: true, reasoning: true }
 
@@ -202,7 +205,9 @@ export function createCompatible(c: CompatibleConnection): LLMProvider {
 }
 
 export async function compatibleModels(c: Pick<CompatibleConnection, 'host' | 'apiKey'>, openAIOnly: boolean): Promise<string[]> {
-  const r = (await ask(c, '/models')) as { data?: { id: string }[] }
+  const host = openAIOnly ? PROVIDER_HOSTS.openai : shellmBaseUrl(c.host)
+  if (!host) throw new Error(SHELLM_ERROR)
+  const r = (await ask({ host, apiKey: c.apiKey, provider: openAIOnly ? 'openai' : 'shellm' }, '/models')) as { data?: { id: string }[] }
   const ids = (r.data ?? []).map((m) => m.id)
   return openAIOnly ? ids.filter((id) => /^(gpt|o\d|chatgpt)/.test(id) && !/audio|realtime|transcribe|tts|image|search/.test(id)).sort() : ids
 }

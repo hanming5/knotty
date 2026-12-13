@@ -1,6 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { ArrowCounterClockwise, Check, LockKey, X } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
+import { shellmBaseUrl } from '../../ports/providerHosts'
 import { MIN_PASSPHRASE, PRESETS, SHELLM_URL, type LLMConfiguration, type Connection, type KeyStorage, type Provider } from '../../ports/Preferences'
 import { Unlock } from './Keys'
 import { useServices } from '../services'
@@ -38,8 +39,7 @@ export function Settings() {
   const setOpen = useStore((s) => s.openSettings)
   const [draft, setDraft] = useState<LLMConfiguration>(preferences.load())
   const [showKey, setShowKey] = useState(false)
-  // The fetched list belongs to the provider it was fetched for; any other provider starts idle.
-  const [fetched, setFetched] = useState<{ provider: Provider; models: ModelsState }>({ provider: draft.active, models: { kind: 'idle' } })
+  const [fetched, setFetched] = useState<{ provider: Provider; host?: string; models: ModelsState }>()
   const [passphrase, setPassphrase] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -56,6 +56,8 @@ export function Settings() {
     if (!open) return
     // oxlint-disable-next-line react/set-state-in-effect -- reloads saved preferences from storage each time the dialog opens or the vault changes
     setDraft(preferences.load())
+    setShowKey(false)
+    setFetched(undefined)
     setToolLevel(useStore.getState().catalogSettings.toolLevel)
     setPassphrase('')
     setError('')
@@ -63,15 +65,21 @@ export function Settings() {
   }, [open, preferences, vault])
 
   const active = draft.active
-  const models: ModelsState = fetched.provider === active ? fetched.models : { kind: 'idle' }
-  const setModels = (m: ModelsState) => setFetched({ provider: active, models: m })
   const connection = active === 'simulated' ? null : draft.connections[active]
+  const invalidHost = active === 'shellm' && !shellmBaseUrl(draft.connections.shellm.host)
+  const models: ModelsState = fetched?.provider === active && fetched.host === connection?.host ? fetched.models : { kind: 'idle' }
+  const setModels = (m: ModelsState) => setFetched({ provider: active, host: connection?.host, models: m })
   const change = (patch: Partial<Connection>) => {
     if (active === 'simulated') return
     setDraft((b) => ({ ...b, connections: { ...b.connections, [active]: { ...b.connections[active], ...patch } } }))
   }
+  const changeHost = (host: string) => {
+    change({ host: host.trim(), apiKey: '' })
+    setShowKey(false)
+    setFetched(undefined)
+  }
   const loadModels = async () => {
-    if (active === 'simulated' || !connection || (PRESETS[active].needsKey && !connection.apiKey)) return
+    if (active === 'simulated' || !connection || invalidHost || (PRESETS[active].needsKey && !connection.apiKey)) return
     setModels({ kind: 'loading' })
     try {
       setModels({ kind: 'ready', models: await preferences.listModels(active, connection) })
@@ -82,6 +90,7 @@ export function Settings() {
   const locked = vault === 'locked'
   const asksPassphrase = draft.keyStorage === 'encrypted' && vault === 'none'
   const save = async () => {
+    if (invalidHost) return
     setSaving(true)
     setError('')
     if (toolLevel !== catalogSettings.toolLevel) saveCatalogSettings({ ...catalogSettings, toolLevel })
@@ -130,6 +139,7 @@ export function Settings() {
                     label={PRESETS[p].label}
                     onChange={() => {
                       if (p !== active) setModels({ kind: 'idle' })
+                      setShowKey(false)
                       setPickedSimulated(p === 'simulated')
                       setDraft((b) => ({ ...b, active: p }))
                     }}
@@ -144,7 +154,7 @@ export function Settings() {
                 ))}
               </RadioGroup>
 
-              {active === 'shellm' && connection && <SheLLM host={connection.host} onHost={(host) => change({ host: host.trim() })} origin={location.origin} learnUrl={SHELLM_URL} />}
+              {active === 'shellm' && connection && <SheLLM host={connection.host} onHost={changeHost} origin={location.origin} learnUrl={SHELLM_URL} />}
 
               {connection && active !== 'simulated' && (
                 <div className="flex flex-col gap-4">
@@ -166,7 +176,7 @@ export function Settings() {
                     label={
                       <span className="flex items-center justify-between">
                         <span className={FIELD_NAME}>Modelo</span>
-                        <button type="button" onClick={() => void loadModels()} disabled={(PRESETS[active].needsKey && !connection.apiKey) || models.kind === 'loading'} className="relative flex items-center gap-1 text-sm text-graphite underline before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] disabled:opacity-40">
+                        <button type="button" onClick={() => void loadModels()} disabled={invalidHost || (PRESETS[active].needsKey && !connection.apiKey) || models.kind === 'loading'} className="relative flex items-center gap-1 text-sm text-graphite underline before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] disabled:opacity-40">
                           <ArrowCounterClockwise /> {models.kind === 'loading' ? 'Cargando…' : 'Cargar lista'}
                         </button>
                       </span>
@@ -273,7 +283,7 @@ export function Settings() {
             <Dialog.Close asChild>
               <Button variant="ghost" className="font-display text-base uppercase">Cancelar</Button>
             </Dialog.Close>
-            <Button variant="action" onClick={() => void save()} disabled={saving || (asksPassphrase && passphrase.length < MIN_PASSPHRASE)}>
+            <Button variant="action" onClick={() => void save()} disabled={saving || invalidHost || (asksPassphrase && passphrase.length < MIN_PASSPHRASE)}>
               {saving ? 'Guardando…' : 'Guardar'}
             </Button>
           </footer>

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { testCatalog } from '../../domain/furniture/fixtures/catalog.test-util'
 import { exampleBookcase } from '../../domain/furniture/fixtures/bookcase'
 import { InvalidResponse, type Photo } from '../../ports/LLMProvider'
-import { createCompatible } from './compatibleOpenAI'
+import { compatibleModels, createCompatible } from './compatibleOpenAI'
 
 const answer = { explanation: 'Veo un librero', design: exampleBookcase, questions: [], requestedPhotos: [], requirements: [], suggestions: [] }
 const ok = (json: unknown) => new Response(JSON.stringify({ choices: [{ message: { content: '```json\n' + JSON.stringify(json) + '\n```' } }] }), { status: 200 })
@@ -220,13 +220,24 @@ describe('createCompatible', () => {
     expect(bodies.map((c) => c.stream ?? false)).toEqual([true, false, false])
   })
 
-  it('sends the key only when there is one', async () => {
+  it('lists models at the provider origin without following redirects', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({ data: [{ id: 'gpt' }] }))
+    vi.stubGlobal('fetch', fetch)
+    await compatibleModels({ host: 'https://other.invalid', apiKey: 'example' }, true)
+    await compatibleModels({ host: 'http://localhost:6200/v1/', apiKey: '' }, false)
+    expect(fetch).toHaveBeenNthCalledWith(1, 'https://api.openai.com/v1/models', expect.objectContaining({ redirect: 'error' }))
+    expect(fetch).toHaveBeenNthCalledWith(2, 'http://localhost:6200/v1/models', expect.objectContaining({ redirect: 'error' }))
+  })
+
+  it('sends the OpenAI key to the fixed API origin without following redirects', async () => {
     const fetch = vi.fn<() => Promise<Response>>(async () => ok(answer))
     vi.stubGlobal('fetch', fetch)
-    await createCompatible({ provider: 'openai', host: 'https://api.openai.com', apiKey: 'sk-x', model: 'gpt', label: 'OpenAI' }).reconstruct(
+    await createCompatible({ provider: 'openai', host: 'https://other.invalid', apiKey: 'sk-x', model: 'gpt', label: 'OpenAI' }).reconstruct(
       { measures: exampleBookcase.dimensions, photos: [], notes: '', reading: null, catalog: testCatalog, correction: null },
       new AbortController().signal,
     )
-    expect((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].headers).toMatchObject({ authorization: 'Bearer sk-x' })
+    expect(fetch).toHaveBeenCalledWith('https://api.openai.com/v1/chat/completions', expect.objectContaining({
+      redirect: 'error', headers: expect.objectContaining({ authorization: 'Bearer sk-x' }),
+    }))
   })
 })

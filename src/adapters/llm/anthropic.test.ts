@@ -1,9 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { exampleBookcase } from '../../domain/furniture/fixtures/bookcase'
 import { testCatalog } from '../../domain/furniture/fixtures/catalog.test-util'
-import { createAnthropic, readTokens, type Effort } from './anthropic'
+import { anthropicModels, createAnthropic, readTokens, type Effort } from './anthropic'
 
 afterEach(() => vi.unstubAllGlobals())
+
+it('lists Claude models at the fixed API origin without following redirects', async () => {
+  const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({ data: [{ id: 'claude-test' }], has_more: false }))
+  vi.stubGlobal('fetch', fetch)
+  expect(await anthropicModels('test-only')).toEqual(['claude-test'])
+  expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/api\.anthropic\.com\/v1\/models\?/), expect.objectContaining({ redirect: 'error' }))
+})
 
 describe('input tokens', () => {
   it('count what came from the cache and what went into it: the system prompt is cached', () => {

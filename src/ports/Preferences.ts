@@ -1,3 +1,5 @@
+import { shellmBaseUrl, SHELLM_ERROR } from './providerHosts'
+
 export type Provider = 'simulated' | 'anthropic' | 'openai' | 'shellm'
 export type RealProvider = Exclude<Provider, 'simulated'>
 
@@ -46,7 +48,7 @@ export function missing(c: LLMConfiguration): string | null {
   if (c.active === 'simulated') return null
   const connection = c.connections[c.active]
   if (PRESETS[c.active].needsKey && !connection.apiKey) return `Falta la API key de ${PRESETS[c.active].label}.`
-  if (!connection.host.trim()) return 'Falta la dirección de SheLLM.'
+  if (c.active === 'shellm' && !shellmBaseUrl(connection.host)) return SHELLM_ERROR
   if (!connection.model) return 'Falta elegir un modelo.'
   return null
 }

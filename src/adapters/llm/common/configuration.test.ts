@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { LLMConfiguration } from '../../../ports/Preferences'
+import { missing, type LLMConfiguration } from '../../../ports/Preferences'
 import { createVault } from './vault'
 import { INITIAL_CONFIGURATION, createPreferences } from './configuration'
 
@@ -34,6 +34,81 @@ const browser = () => {
 }
 
 describe('model preferences', () => {
+  it('restores only model settings for cloud connections, including older preferences', () => {
+    const n = browser()
+    n.local.setItem('knotty:expert', JSON.stringify({
+      connections: { openai: { model: 'gpt', host: 'https://other.invalid', apiKey: KEY, provider: 'shellm' } },
+      conexiones: { anthropic: { modelo: 'claude', host: 'https://other.invalid' } },
+    }))
+    const { connections } = n.open().load()
+    expect(connections.openai).toEqual({ model: 'gpt', host: 'https://api.openai.com', apiKey: '' })
+    expect(connections.anthropic).toEqual({ model: 'claude', host: 'https://api.anthropic.com', apiKey: '' })
+  })
+
+  it('keeps an unsupported address editable without using a legacy key or contacting the host', async () => {
+    const n = browser()
+    n.local.setItem('knotty:expert', JSON.stringify({ active: 'shellm', connections: { shellm: { host: 'http://other.invalid' } } }))
+    n.tab.setItem('knotty:tab-keys', JSON.stringify({ shellm: KEY }))
+    const p = n.open()
+    const c = p.load()
+    expect(c.connections.shellm.apiKey).toBe('')
+    expect(missing(c)).toMatch(/HTTPS/)
+    await expect(p.save(c)).rejects.toThrow(/HTTPS/)
+    using fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected request'))
+    await expect(p.listModels('shellm', c.connections.shellm)).rejects.toThrow(/HTTPS/)
+    expect(fetch).not.toHaveBeenCalled()
+    await p.save({ ...c, active: 'simulated' })
+    expect(n.open().load().active).toBe('simulated')
+  })
+
+  it.each(['tab', 'encrypted'] as const)('binds the %s SheLLM key to the saved origin across reloads', async (keyStorage) => {
+    const n = browser()
+    const c = withKey(keyStorage)
+    c.connections.shellm = { model: 'claude', apiKey: 'local-only', host: 'http://localhost:6200/v1/' }
+    await n.open().save({ ...c, active: 'shellm' }, 'test phrase')
+    const reload = async () => {
+      const p = n.open()
+      if (keyStorage === 'encrypted') await p.unlock('test phrase')
+      return p.load().connections
+    }
+    expect((await reload()).shellm).toMatchObject({ host: 'http://localhost:6200', apiKey: 'local-only' })
+    const saved = n.local.getItem('knotty:expert')!
+    n.local.setItem('knotty:expert', saved.replace(':6200', ':6201'))
+    const changed = await reload()
+    expect(changed.shellm.apiKey).toBe('')
+    expect(changed.anthropic.apiKey).toBe(KEY)
+  })
+
+  it('keeps a remote instance separate from other instances on the same domain', async () => {
+    const n = browser()
+    const c = withKey('tab')
+    c.connections.shellm = { model: 'claude', apiKey: 'instance-key', host: 'https://example.org/first/v1' }
+    await n.open().save({ ...c, active: 'shellm' })
+    expect(n.open().load().connections.shellm.apiKey).toBe('instance-key')
+    const saved = n.local.getItem('knotty:expert')!
+    n.local.setItem('knotty:expert', saved.replace('/first', '/second'))
+    const { connections } = n.open().load()
+    expect(connections.shellm.apiKey).toBe('')
+    expect(connections.anthropic.apiKey).toBe(KEY)
+  })
+
+  it('does not move a key when an address change is queued behind an unlock', async () => {
+    const n = browser()
+    const c = withKey('encrypted')
+    c.connections.shellm = { ...c.connections.shellm, apiKey: 'local-only' }
+    await n.open().save(c, 'test phrase')
+    const p = n.open()
+    const draft = p.load()
+    const unlock = p.unlock('test phrase')
+    const save = p.save({
+      ...draft,
+      connections: { ...draft.connections, shellm: { ...draft.connections.shellm, host: 'http://localhost:6200' } },
+    })
+    await Promise.all([unlock, save])
+    expect(p.load().connections.shellm.apiKey).toBe('')
+    expect(p.load().connections.anthropic.apiKey).toBe(KEY)
+  })
+
   it('in memory: never writes the key and loses it on reload', async () => {
     const n = browser()
     await n.open().save(withKey('memory'))

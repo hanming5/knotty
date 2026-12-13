@@ -1,5 +1,6 @@
 import { ArrowSquareOut, Check, Copy } from '@phosphor-icons/react'
 import { useState } from 'react'
+import { shellmBaseUrl, SHELLM_ERROR } from '../../ports/providerHosts'
 import { Field, Input } from './Field'
 
 export function SheLLM({ host, onHost, origin, learnUrl }: { host: string; onHost: (h: string) => void; origin: string; learnUrl: string }) {
@@ -18,7 +19,7 @@ export function SheLLM({ host, onHost, origin, learnUrl }: { host: string; onHos
           Conoce SheLLM <ArrowSquareOut />
         </a>
       </p>
-      <Field label="Dirección" help="Usa la URL de la API de tu instancia, con o sin /v1.">
+      <Field label="Dirección" help="Usa la URL de la API de tu instancia, con o sin /v1." error={!shellmBaseUrl(host) && SHELLM_ERROR}>
         <Input autoCapitalize="none" spellCheck={false} inputMode="url" value={host} onChange={(e) => onHost(e.target.value)} placeholder="http://127.0.0.1:6100" className="numerals" />
       </Field>
       <div className="flex flex-col gap-1.5">

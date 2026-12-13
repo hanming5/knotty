@@ -138,7 +138,7 @@ function NewConnection({ onClose, savedKeysWaiting, onBack }: { onClose: () => v
   const [provider, setProvider] = useState<RealProvider>(base.active === 'simulated' ? 'anthropic' : base.active)
   const [apiKey, setApiKey] = useState('')
   const [model, setModel] = useState('')
-  const [host, setHost] = useState('')
+  const [host, setHost] = useState(base.connections.shellm.host)
   const [passphrase, setPassphrase] = useState('')
   const [showKey, setShowKey] = useState(false)
   const [showPassphrase, setShowPassphrase] = useState(false)
@@ -150,16 +150,21 @@ function NewConnection({ onClose, savedKeysWaiting, onBack }: { onClose: () => v
     setProvider(next)
     setApiKey('')
     setModel('')
-    setHost('')
+    setHost(base.connections.shellm.host)
     setPassphrase('')
     setShowKey(false)
     setShowPassphrase(false)
     setError('')
   }
 
+  const changeHost = (value: string) => {
+    setHost(value.trim())
+    setApiKey('')
+    setShowKey(false)
+  }
   const saved = base.connections[provider]
   const effectiveModel = model || saved.model
-  const effectiveHost = provider === 'shellm' && host ? host : saved.host
+  const effectiveHost = provider === 'shellm' ? host : saved.host
   const input = {
     provider,
     apiKey,
@@ -233,7 +238,7 @@ function NewConnection({ onClose, savedKeysWaiting, onBack }: { onClose: () => v
           ))}
         </RadioGroup>
 
-        {provider === 'shellm' && <SheLLM host={effectiveHost} onHost={(h) => setHost(h.trim())} origin={location.origin} learnUrl={SHELLM_URL} />}
+        {provider === 'shellm' && <SheLLM host={effectiveHost} onHost={changeHost} origin={location.origin} learnUrl={SHELLM_URL} />}
 
         {provider === 'openai' && !PRESETS.openai.suggestedModel && (
           <Field label="Modelo">

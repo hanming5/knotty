@@ -1,3 +1,4 @@
+import { shellmBaseUrl } from '../../ports/providerHosts'
 import { MIN_PASSPHRASE, PRESETS, type KeyStorage, type LLMConfiguration, type RealProvider, type VaultState } from '../../ports/Preferences'
 
 export interface ConnectInput {
@@ -17,7 +18,7 @@ export function connectBlocker(i: ConnectInput): string | null {
   const key = i.apiKey.trim()
   if (needsKey(i) && !key) return 'Falta tu llave'
   if (!i.model.trim()) return 'Falta elegir un modelo'
-  if (!i.host.trim()) return 'Falta la dirección'
+  if (i.provider === 'shellm' && !shellmBaseUrl(i.host)) return i.host.trim() ? 'Revisa la dirección' : 'Falta la dirección'
   if (i.vault !== 'open' && key && i.passphrase && i.passphrase.length < MIN_PASSPHRASE) return `La frase necesita ${MIN_PASSPHRASE} caracteres`
   return null
 }

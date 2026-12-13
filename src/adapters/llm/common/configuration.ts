@@ -1,5 +1,6 @@
 import type { LLMConfiguration, VaultState, Preferences, RealProvider, Provider, KeyStorage } from '../../../ports/Preferences'
 import { MIN_PASSPHRASE } from '../../../ports/Preferences'
+import { PROVIDER_HOSTS, SHELLM_ERROR, shellmBaseUrl } from '../../../ports/providerHosts'
 import { anthropicModels } from '../anthropic'
 import { compatibleModels } from '../compatibleOpenAI'
 import { createVault, type Keyring } from './vault'
@@ -14,27 +15,23 @@ const [TAB_KEY, OLDER_TAB_KEY] = KEYS.tabKeys
 export const INITIAL_CONFIGURATION: LLMConfiguration = {
   active: 'simulated',
   connections: {
-    anthropic: { model: 'claude-opus-5', apiKey: '', host: 'https://api.anthropic.com' },
-    openai: { model: '', apiKey: '', host: 'https://api.openai.com' },
-    shellm: { model: 'claude', apiKey: '', host: 'http://127.0.0.1:6100' },
+    anthropic: { model: 'claude-opus-5', apiKey: '', host: PROVIDER_HOSTS.anthropic },
+    openai: { model: '', apiKey: '', host: PROVIDER_HOSTS.openai },
+    shellm: { model: 'claude', apiKey: '', host: PROVIDER_HOSTS.shellm },
   },
   keyStorage: 'memory',
 }
 
-const keyring = (c: LLMConfiguration): Keyring => Object.fromEntries(PROVIDERS.filter((p) => c.connections[p].apiKey).map((p) => [p, c.connections[p].apiKey]))
+// Legacy SheLLM keys have no verifiable destination. Ask for them again once.
+const keyId = (c: LLMConfiguration, p: RealProvider) => p === 'shellm' ? `shellm@${shellmBaseUrl(c.connections.shellm.host)}` : p
+const keyring = (c: LLMConfiguration): Keyring => Object.fromEntries(PROVIDERS.filter((p) => c.connections[p].apiKey).map((p) => [keyId(c, p), c.connections[p].apiKey]))
 const withKeys = (c: LLMConfiguration, keys: Keyring): LLMConfiguration => ({
   ...c,
-  connections: Object.fromEntries(PROVIDERS.map((p) => [p, { ...c.connections[p], apiKey: keys[p] ?? c.connections[p].apiKey }])) as LLMConfiguration['connections'],
+  connections: Object.fromEntries(PROVIDERS.map((p) => [p, { ...c.connections[p], apiKey: keys[keyId(c, p)] ?? c.connections[p].apiKey }])) as LLMConfiguration['connections'],
 })
 const stripKeys = (c: LLMConfiguration): LLMConfiguration => ({
   ...c,
   connections: Object.fromEntries(PROVIDERS.map((p) => [p, { ...c.connections[p], apiKey: '' }])) as LLMConfiguration['connections'],
-})
-const preserveEmptyKeys = (next: LLMConfiguration, prev: LLMConfiguration): LLMConfiguration => ({
-  ...next,
-  connections: Object.fromEntries(
-    PROVIDERS.map((p) => [p, { ...next.connections[p], apiKey: next.connections[p].apiKey || prev.connections[p].apiKey }]),
-  ) as LLMConfiguration['connections'],
 })
 
 /** How older versions saved it: fields in Spanish, and before that a `recordarEnPestana` flag. */
@@ -56,7 +53,13 @@ function read(storage: Storage, tab: Storage): LLMConfiguration {
     const connection = (p: RealProvider) => {
       const now = saved?.connections?.[p]
       const old = saved?.conexiones?.[p]
-      return { ...INITIAL_CONFIGURATION.connections[p], ...(old?.host ? { host: old.host } : {}), ...(old?.modelo !== undefined ? { model: old.modelo } : {}), ...now, apiKey: '' }
+      const model = now?.model ?? old?.modelo
+      const host = now?.host ?? old?.host
+      return {
+        model: typeof model === 'string' ? model : INITIAL_CONFIGURATION.connections[p].model,
+        host: p === 'shellm' && typeof host === 'string' ? host : PROVIDER_HOSTS[p],
+        apiKey: '',
+      }
     }
     const base: LLMConfiguration = {
       active: PROVIDERS.includes(active as RealProvider) || active === 'simulated' ? active : INITIAL_CONFIGURATION.active,
@@ -108,10 +111,19 @@ export function createPreferences(storage: Storage = localStorage, tab: Storage 
       const startedLocked = state() === 'locked'
       return later(async () => {
         if (resetCount !== startedReset) return
-        const effective =
-          startedLocked && state() === 'open' && c.keyStorage === 'encrypted'
-            ? preserveEmptyKeys(c, current)
-            : c
+        const { anthropic, openai, shellm } = c.connections
+        const baseUrl = shellmBaseUrl(shellm.host)
+        if (!baseUrl && c.active === 'shellm') throw new Error(SHELLM_ERROR)
+        const next = {
+          ...c,
+          connections: {
+            anthropic: { ...anthropic, host: PROVIDER_HOSTS.anthropic },
+            openai: { ...openai, host: PROVIDER_HOSTS.openai },
+            shellm: baseUrl ? { ...shellm, host: baseUrl } : current.connections.shellm,
+          },
+        }
+        const justUnlocked = startedLocked && state() === 'open' && c.keyStorage === 'encrypted'
+        const effective = justUnlocked ? withKeys(next, { ...keyring(current), ...keyring(next) }) : next
         let nextPassphrase = passphrase
         if (effective.keyStorage === 'encrypted' && state() === 'none') {
           if (!newPassphrase || newPassphrase.length < MIN_PASSPHRASE) throw new Error(`La frase necesita al menos ${MIN_PASSPHRASE} caracteres.`)

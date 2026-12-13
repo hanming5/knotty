@@ -4,16 +4,17 @@ import { join, relative, resolve, sep } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { LOCAL_SHELLM_HOSTS } from './src/ports/providerHosts.ts'
 
-// No third-party scripts or eval: an injected script can neither run nor read the keys.
-const CSP = [
+// Users supply their own HTTPS SheLLM instance at runtime.
+const destinations = ['https:', ...LOCAL_SHELLM_HOSTS.map((host) => `http://${host}:*`)]
+const policy = (app: boolean) => [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
   "img-src 'self' data: blob:",
-  // https: and loopback stay open for SheLLM, which runs wherever the user wants.
-  "connect-src 'self' https: http://localhost:* http://127.0.0.1:*",
+  app ? `connect-src 'self' ${destinations.join(' ')}` : "connect-src 'self'",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",
@@ -25,7 +26,11 @@ function contentSecurityPolicy(): Plugin {
   return {
     name: 'knotty-csp',
     apply: 'build',
-    transformIndexHtml: (html) => html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`),
+    transformIndexHtml: (_, { filename }) => [{
+      tag: 'meta',
+      attrs: { 'http-equiv': 'Content-Security-Policy', content: policy(filename === resolve('catalog/index.html')) },
+      injectTo: 'head-prepend',
+    }],
   }
 }
 

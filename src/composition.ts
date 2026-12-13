@@ -1,5 +1,6 @@
 import { createAnthropic } from './adapters/llm/anthropic'
 import { createPreferences } from './adapters/llm/common/configuration'
+import { shellmBaseUrl } from './ports/providerHosts'
 import { createCompatible } from './adapters/llm/compatibleOpenAI'
 import { createAbsent } from './adapters/llm/absent/absent'
 import { createSimulated } from './adapters/llm/simulated/simulated'
@@ -26,7 +27,9 @@ function providerFor(c: LLMConfiguration, simulatedChosen: boolean): LLMProvider
   if (c.active === 'anthropic') return createAnthropic(c.connections.anthropic.apiKey, c.connections.anthropic.model)
   if (c.active === 'openai' || c.active === 'shellm') {
     const connection = c.connections[c.active]
-    return createCompatible({ provider: c.active, ...connection, label: `${PRESETS[c.active].label} · ${connection.model}` })
+    const host = c.active === 'shellm' ? shellmBaseUrl(connection.host) : connection.host
+    if (!host) return createAbsent()
+    return createCompatible({ ...connection, provider: c.active, host, label: `${PRESETS[c.active].label} · ${connection.model}` })
   }
   return simulatedChosen ? createSimulated() : createAbsent()
 }
