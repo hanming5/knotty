@@ -34,7 +34,11 @@ Before opening a PR, [CONTRIBUTING.md](CONTRIBUTING.md) says how to check that a
 
 Install it from the browser as a PWA. Let the first online visit finish caching the app before going offline. Remote experts need a connection.
 
-The Studio starts in **Sin experto**. You can open a ficha and ask for changes to measures, quantities and options locally. Choose **Simulado** for fixed test responses. To use Claude, OpenAI or [SheLLM](https://rodacato.github.io/SheLLM/), choose «Conectar experto» in the app's header and enter your key: it stays on the device, in memory, in the tab or encrypted with a passphrase.
+The Studio starts in **Sin experto**. You can open a ficha and ask for changes to measures, quantities and options locally. Choose **Simulado** for fixed test responses.
+
+**Bring your own key (BYOK).** In **Conectar experto**, use your Anthropic API key for Claude or your OpenAI API key for GPT models. For [SheLLM](https://rodacato.github.io/SheLLM/), enter your instance’s HTTPS API address, with or without `/v1`, and its own key if required. Local instances can also use HTTP on `localhost` or `127.0.0.1` with your chosen port. The browser sends requests, attached photos and the corresponding key directly to the selected service.
+
+Knotty stores keys in memory, in the current tab or encrypted in the browser with a passphrase.
 
 ## Architecture
 

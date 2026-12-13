@@ -1,5 +1,3 @@
-// The model provider's configuration. Keys never leave the device. Its fields are what is saved; `configuration.ts` also reads the older Spanish ones.
-
 export type Provider = 'simulated' | 'anthropic' | 'openai' | 'shellm'
 export type RealProvider = Exclude<Provider, 'simulated'>
 
@@ -38,7 +36,7 @@ export const PRESETS: Record<Provider, { label: string; description: string; sug
   simulated: { label: 'Simulado', description: 'Respuestas fijas para probar sin API. Gratis y sin conexión.', suggestedModel: '', needsKey: false },
   anthropic: { label: 'Claude', description: 'API de Anthropic con tu API key.', suggestedModel: 'claude-opus-5', needsKey: true },
   openai: { label: 'OpenAI', description: 'API de OpenAI con tu API key. Elige un modelo con visión.', suggestedModel: '', needsKey: true },
-  shellm: { label: 'SheLLM', description: 'Tu suscripción de Claude Code o Codex como API, corriendo en tu máquina.', suggestedModel: 'claude', needsKey: false },
+  shellm: { label: 'SheLLM', description: 'Conecta tu propia instancia de SheLLM, local o por HTTPS.', suggestedModel: 'claude', needsKey: false },
 }
 
 export const SHELLM_URL = 'https://rodacato.github.io/SheLLM/'

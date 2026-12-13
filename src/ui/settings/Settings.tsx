@@ -114,7 +114,7 @@ export function Settings() {
               <div className="space-y-1">
                 <Title className={SECTION_TITLE}>Experto</Title>
                 <Dialog.Description className="text-[15px] text-graphite">
-                  Usa tu propia API key. Se queda solo en este dispositivo y se envía directo al proveedor.
+                  Usa tu propia API key. Se guarda en este navegador y se envía directo al proveedor.
                 </Dialog.Description>
               </div>
 

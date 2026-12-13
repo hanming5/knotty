@@ -2,7 +2,6 @@ import { ArrowSquareOut, Check, Copy } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Field, Input } from './Field'
 
-/** SheLLM runs on the person's machine: explains what it is and how to let this page talk to it. */
 export function SheLLM({ host, onHost, origin, learnUrl }: { host: string; onHost: (h: string) => void; origin: string; learnUrl: string }) {
   const [copied, setCopied] = useState(false)
   const line = `SHELLM_CORS_ORIGINS=${origin}`
@@ -14,13 +13,13 @@ export function SheLLM({ host, onHost, origin, learnUrl }: { host: string; onHos
   return (
     <div className="flex flex-col gap-3 text-sm">
       <p>
-        <span className="font-medium">SheLLM</span> convierte tu suscripción de Claude Code o Codex en una API local, así el experto no gasta créditos de API.{' '}
+        <span className="font-medium">SheLLM</span> usa Claude Code o Codex. Tu instancia recibe las consultas, las fotos que adjuntes y la llave si la ingresas.{' '}
         <a href={learnUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium underline underline-offset-2">
           Conoce SheLLM <ArrowSquareOut />
         </a>
       </p>
-      <Field label="Dirección">
-        <Input value={host} onChange={(e) => onHost(e.target.value)} placeholder="http://127.0.0.1:6100" className="numerals" />
+      <Field label="Dirección" help="Usa la URL de la API de tu instancia, con o sin /v1.">
+        <Input autoCapitalize="none" spellCheck={false} inputMode="url" value={host} onChange={(e) => onHost(e.target.value)} placeholder="http://127.0.0.1:6100" className="numerals" />
       </Field>
       <div className="flex flex-col gap-1.5">
         <span>Para que esta página pueda hablarle, agrega su origen a la configuración de SheLLM:</span>
