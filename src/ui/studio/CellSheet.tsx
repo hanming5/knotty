@@ -106,8 +106,8 @@ export function CellSheet({ plan, path, geo }: { plan: CabinetPlan; path: CellPa
   const narrowToSlide = !!rect && doorsIn(plan.construction, cell) === 'sliding' && rect.x1 - rect.x0 < ASSUMPTIONS.sliding.narrowOpening
 
   return (
-    <section className="flex h-full min-h-0 flex-col" aria-label="Hueco elegido">
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
+    <section aria-label="Hueco elegido">
+      <div className="flex flex-col gap-5 p-4">
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
             <h2 className="font-display text-lg leading-tight font-semibold">Hueco elegido</h2>

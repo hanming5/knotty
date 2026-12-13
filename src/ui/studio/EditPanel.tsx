@@ -2,11 +2,12 @@ import { CaretRight } from '@phosphor-icons/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Geometry } from '../../domain/design/resolve'
 import type { CabinetPlan } from '../../domain/furniture/modules/cabinet'
+import { cellPaths, type CellPath } from '../../domain/furniture/modules/cabinetCells'
 import { moduleOf, type FurniturePlan } from '../../domain/furniture/modules/plan'
 import { partName } from '../../domain/furniture/modules/parts'
 import { currentDesign, type DesignState } from '../../domain/session/state'
 import { Button } from '../system/components'
-import { ErrorText } from '../system/Field'
+import { ErrorText, Select } from '../system/Field'
 import { draftOf, useStore, type EditSide } from '../store'
 import { CellSheet } from './CellSheet'
 import { DraftBar } from './DraftBar'
@@ -19,12 +20,12 @@ const TITLE: Record<EditSide, string> = { outside: 'Editar por fuera', inside: '
 const ROOT: Record<EditSide, string> = { outside: 'Por fuera', inside: 'Por dentro' }
 
 /** Where the person is, each step a way one level up; the last one is where they are. */
-function Breadcrumbs({ steps }: { steps: { label: string; up?: () => void }[] }) {
+function Breadcrumbs({ steps }: { steps: { label: string; up?: () => void; repeated?: boolean }[] }) {
   return (
     <nav aria-label="Dónde estás" className="min-w-0 flex-1">
       <ol className="flex min-w-0 flex-wrap items-center gap-x-1 font-display text-base font-semibold uppercase">
         {steps.map((step, i) => (
-          <li key={i} className="flex min-w-0 items-center gap-1">
+          <li key={i} className={`min-w-0 items-center gap-1 ${step.repeated ? 'hidden sm:flex' : 'flex'}`}>
             {i > 0 && <CaretRight className="shrink-0 text-graphite-2" aria-hidden />}
             {step.up ? (
               <button type="button" onClick={step.up} className="relative min-h-11 truncate px-1 text-graphite-2 underline-offset-2 before:absolute before:-inset-y-1 before:content-[''] hover:text-graphite hover:underline">
@@ -40,6 +41,12 @@ function Breadcrumbs({ steps }: { steps: { label: string; up?: () => void }[] })
       </ol>
     </nav>
   )
+}
+
+function cellLabel(path: CellPath): string {
+  const [column, row, ...inside] = path
+  const here = `Columna ${column + 1} · Hueco ${row + 1}`
+  return inside.length ? `${here} / ${cellLabel(inside)}` : here
 }
 
 /** `strip`: the steps are on the strip above the stage (UI-93), so the panel shows only the open step, and the way out is in the header. */
@@ -76,10 +83,11 @@ export function EditPanel({ state, side, plan, applied, geo, pieceSheet, exitInP
   const steps = [
     { label: ROOT[side], up: spec || cell || piece ? toRoot : undefined },
     ...(spec && plan ? [{ label: partName(spec, plan), up: piece || cell ? () => (select(null), selectCell(null)) : undefined }] : []),
-    ...(side === 'inside' && cell ? [{ label: 'Hueco elegido' }] : []),
+    ...(side === 'inside' && cell ? [{ label: 'Hueco elegido', repeated: true }] : []),
     ...(piece ? [{ label: piece.name }] : []),
   ]
 
+  const cells = side === 'inside' && plan?.kind === 'cabinet' && geo && !pieceSheet ? cellPaths(plan as CabinetPlan) : []
   const body = (() => {
     if (pieceSheet) return pieceSheet
     if (side === 'inside' && cell && plan?.kind === 'cabinet' && geo) return <CellSheet plan={plan as CabinetPlan} path={cell} geo={geo} />
@@ -89,11 +97,11 @@ export function EditPanel({ state, side, plan, applied, geo, pieceSheet, exitInP
   })()
 
   return (
-    <section className="flex h-full min-h-0 flex-col bg-bone/60" aria-label={TITLE[side]}>
+    <section className="flex h-full min-h-0 flex-col overflow-y-auto bg-bone/60" aria-label={TITLE[side]}>
       <h2 className="sr-only">{TITLE[side]}</h2>
       {/* On the strip the open step is named in the panel and the way out is in the header; the trail only comes back for a piece. */}
       {(!strip || piece) && (
-        <div className="flex min-h-11 items-center gap-2 border-b-2 border-graphite pl-3 lg:pr-4">
+        <div className="flex min-h-11 shrink-0 items-center gap-2 border-b-2 border-graphite pl-3 lg:pr-4">
           <Breadcrumbs steps={steps} />
           {exitInPanel && (
             <Button variant="action" className="shrink-0 px-3 text-base" onClick={() => leave()}>
@@ -102,7 +110,21 @@ export function EditPanel({ state, side, plan, applied, geo, pieceSheet, exitInP
           )}
         </div>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto">{body}</div>
+      <div className={`flex-1 overflow-y-auto ${asking ? 'min-h-0' : 'min-h-32'}`}>
+        {cells.length > 0 && (
+          <div className="border-b border-line px-4 py-3">
+            <Select
+              aria-label="Elegir hueco"
+              value={cell?.join('.') ?? ''}
+              onChange={(e) => selectCell(cells.find((path) => path.join('.') === e.target.value) ?? null)}
+            >
+              <option value="">Todos los huecos</option>
+              {cells.map((path) => <option key={path.join('.')} value={path.join('.')}>{cellLabel(path)}</option>)}
+            </Select>
+          </div>
+        )}
+        {body}
+      </div>
       {asking ? (
         <div className="flex flex-col gap-3 border-t border-line bg-paper p-4" role="alertdialog" aria-label="Cambios sin aplicar">
           <p className="text-sm font-medium">Tienes cambios sin aplicar</p>
@@ -140,7 +162,7 @@ export function EditPanel({ state, side, plan, applied, geo, pieceSheet, exitInP
         </div>
       ) : (
         applied && (
-          <div className="border-t border-line p-3 empty:hidden">
+          <div className="max-h-[45%] shrink-0 overflow-y-auto border-t border-line p-1 empty:hidden sm:p-3">
             <DraftBar applied={applied} />
           </div>
         )

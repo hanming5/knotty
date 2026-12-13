@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { parsePrice } from './price'
+import { formatPrice, parsePrice } from './price'
 
 describe('price entry in pesos', () => {
+  it('keeps centavos on the unit and subtotal without adding decimals to whole pesos', () => {
+    expect(formatPrice(1125.5)).toBe('$1,125.50')
+    expect(formatPrice(1125.5 * 2)).toBe('$2,251')
+    expect(formatPrice(12.99 * 3)).toBe('$38.97')
+  })
+
   it.each([['$ 1,250.50', 1250.5], ['0', 0], ['  ', null], ['12.90', 12.9]] as const)('reads %s', (text, amount) => {
     expect(parsePrice(text)).toBe(amount)
   })

@@ -24,7 +24,7 @@ export function parseCm(text: string): number | null {
   const clean = text.trim().replace(',', '.')
   if (!/^\d+(\.\d+)?$/.test(clean)) return null
   const mm = Math.round(Number(clean) * 10)
-  return mm > 0 ? mm : null
+  return Number.isSafeInteger(mm) && mm > 0 ? mm : null
 }
 
 /** The space the person described: only the axes with a number in them. */

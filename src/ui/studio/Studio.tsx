@@ -342,7 +342,7 @@ const SCENE_HEIGHT = { half: '50%', full: '30%' } as const
 
 /** The panel slides to its new height instead of jumping there: only its transform moves, so the 3D canvas resizes once (#162). */
 function useSheetSlide(sheet: Sheet) {
-  const ref = useRef<HTMLDivElement>(null)
+  const ref = useRef<HTMLElement>(null)
   const lastTop = useRef<number | null>(null)
   const lastSheet = useRef(sheet)
   useLayoutEffect(() => {
@@ -558,24 +558,30 @@ export function Studio({ state }: { state: DesignState }) {
       <HistoryKeys />
       <Header state={state} shown={shown} pending={board.pending.length} overlay={editingSide ? null : overlay} editing={!!editingSide} onOpen={toggleOverlay} onLeave={wide && editingSide ? () => leave() : undefined} />
       <ReviewActivity compact />
-      {desktop ? (
-        <div className={`grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(360px,40%)] lg:grid-cols-[minmax(0,1fr)_440px] ${stripPlan ? 'grid-rows-[auto_minmax(0,1fr)] border-x-4 border-b-4 border-graphite' : ''}`}>
-          {stripPlan && (
-            <div className="col-span-2">
-              <StepStrip state={state} plan={stripPlan} />
-            </div>
-          )}
-          {scene}
-          <aside className={`relative min-h-0 ${stripPlan ? 'border-l-4 border-graphite' : 'border-l-2 border-graphite'}`}>{panel}</aside>
-        </div>
-      ) : (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <div className={shownSheet === 'peek' ? 'min-h-0 flex-1' : 'min-h-0'} style={shownSheet === 'peek' ? undefined : { height: SCENE_HEIGHT[shownSheet] }}>
-            {scene}
+      {/* Keep the canvas and its interior controls mounted across the sheet breakpoint. */}
+      <div className={desktop
+        ? `grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(360px,40%)] lg:grid-cols-[minmax(0,1fr)_440px] ${stripPlan ? 'grid-rows-[auto_minmax(0,1fr)] border-x-4 border-b-4 border-graphite' : ''}`
+        : 'flex min-h-0 flex-1 flex-col overflow-hidden'}>
+        {stripPlan && (
+          <div className="col-span-2">
+            <StepStrip state={state} plan={stripPlan} />
           </div>
-          <div ref={sheetRef} className={`relative z-10 border-t border-line bg-bone ${shownSheet === 'peek' ? 'shrink-0' : 'min-h-0 flex-1'}`}>{panel}</div>
+        )}
+        <div
+          className={desktop || shownSheet !== 'peek' ? `min-h-0 ${!desktop && inside && draft ? '[@media(max-height:700px)]:max-h-[35%]' : ''}` : 'min-h-0 flex-1'}
+          style={desktop || shownSheet === 'peek' ? undefined : { height: SCENE_HEIGHT[shownSheet] }}
+        >
+          {scene}
         </div>
-      )}
+        <aside
+          ref={desktop ? undefined : sheetRef}
+          className={desktop
+            ? `relative min-h-0 ${stripPlan ? 'border-l-4 border-graphite' : 'border-l-2 border-graphite'}`
+            : `relative z-10 border-t border-line bg-bone ${shownSheet === 'peek' ? 'shrink-0' : 'min-h-0 flex-1'}`}
+        >
+          {panel}
+        </aside>
+      </div>
     </div>
   )
 }

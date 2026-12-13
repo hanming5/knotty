@@ -25,7 +25,7 @@ export function DraftBar({ applied }: { applied: FurniturePlan }) {
           {note}
         </p>
       ))}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 max-sm:[&>button]:px-2 max-sm:[&_svg]:hidden">
         <Button
           variant="primary"
           className="flex-1"

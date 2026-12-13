@@ -1,7 +1,7 @@
 import { manufacturingProblems } from '../../domain/design/manufacturing'
 import { RepairConstruction } from '../takeaway/RepairConstruction'
 import { ArrowCounterClockwise, Check, PencilSimple, Printer, Sliders, Warning } from '@phosphor-icons/react'
-import { useId, useMemo, useState, type ReactNode } from 'react'
+import { useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { isDrawerPart, wallOf, WALLS, type Design } from '../../domain/design/schema'
 import type { Geometry } from '../../domain/design/resolve'
 import { anchoringAdvice, WALL_LABELS, type Anchoring } from '../../domain/estimate/anchoring'
@@ -27,17 +27,17 @@ import { pendingId, ReviewChecks, ReviewGate, VerdictCard, VerdictSummary } from
 import type { MaterialLayout } from '../../domain/estimate/layout'
 import { Thumbnail } from '../capture/Thumbnail'
 import { purchaseReviewItems } from '../../domain/session/purchaseReview'
+import { revealCheckout } from './checkoutScroll'
 import { BeforeLeaving, CopyList } from './CopyList'
 import { lineNumbers } from './copyListLabels'
 import { CutList } from './CutList'
 import { Section } from './Section'
-import { parsePrice } from './price'
+import { formatPrice, parsePrice } from './price'
 import { cutSize, meters, percent, SheetDiagram } from './SheetDiagram'
 import { finishCounted, leftOut, sheetsHeading, totalCovers } from './totalSummary'
 import { reviewNotes } from '../takeaway/reviewNotes'
 import { assemblyPhases } from '../takeaway/assemblyPhases'
 
-const weights = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 })
 const decimal = (n: number) => n.toLocaleString('es-MX', { maximumFractionDigits: 2 })
 
 /** A price the person can correct with their store's; the change lives on their device. */
@@ -49,12 +49,17 @@ function Price({ id, value, base, unit }: { id: string; value: number | null; ba
   const changed = Object.hasOwn(settings.prices, id)
   const [invalid, setInvalid] = useState(false)
   const errorId = useId()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const close = () => {
+    setEditing(false)
+    requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }))
+  }
 
   const confirm = () => {
     const price = parsePrice(text)
     if (price === undefined) return setInvalid(true)
     save({ ...settings, prices: { ...settings.prices, [id]: price } })
-    setEditing(false)
+    close()
   }
   const reset = () => {
     const { [id]: _, ...rest } = settings.prices
@@ -68,7 +73,7 @@ function Price({ id, value, base, unit }: { id: string; value: number | null; ba
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
             setInvalid(false)
-            setEditing(false)
+            close()
           }
         }}
         onSubmit={(e) => {
@@ -100,6 +105,7 @@ function Price({ id, value, base, unit }: { id: string; value: number | null; ba
   return (
     <span className="inline-flex items-center gap-1">
       <button
+        ref={trigger}
         type="button"
         onClick={() => {
           setText(value === null ? '' : String(value))
@@ -108,7 +114,7 @@ function Price({ id, value, base, unit }: { id: string; value: number | null; ba
         className="numerals relative inline-flex items-center gap-1 px-1 text-[0.9em] text-graphite before:absolute before:-inset-x-1 before:-inset-y-3.5 before:content-[''] transition hover:bg-kraft"
         title="Cambiar por el precio de tu tienda"
       >
-        {value === null ? 'sin precio' : `${changed ? '' : '~'}${weights.format(value)} ${unit}`}
+        {value === null ? 'sin precio' : `${changed ? '' : '~'}${formatPrice(value)} ${unit}`}
         <span className={`px-1 text-[0.85em] font-semibold ${changed ? 'bg-graphite text-bone' : 'text-graphite'}`}>{changed ? 'tu precio' : 'ref.'}</span>
         <PencilSimple size={11} />
       </button>
@@ -269,7 +275,7 @@ function FinishSection({ design, geo, finish, base }: { design: Design; geo: Geo
                           {c.count} × {c.sku.name}
                         </span>
                         <span className="flex flex-col items-end">
-                          <span className="numerals text-sm">{c.sku.price === null ? '—' : `${c.sku.id in settings.prices ? '' : '~'}${weights.format(c.sku.price * c.count)}`}</span>
+                          <span className="numerals text-sm">{c.sku.price === null ? '—' : `${c.sku.id in settings.prices ? '' : '~'}${formatPrice(c.sku.price * c.count)}`}</span>
                           <Price id={c.sku.id} value={c.sku.price} base={base(c.sku.id)} unit="c/u" />
                         </span>
                       </div>
@@ -374,7 +380,7 @@ export function Materials({ state, design, geo, catalog, instead, onRequest }: {
           <p className="font-display text-lg leading-none font-semibold uppercase">Costo aproximado</p>
           <p className="numerals text-5xl leading-none font-semibold">
             <span className="text-graphite-2">~</span>
-            {weights.format(purchase.cost.total)}
+            {formatPrice(purchase.cost.total)}
           </p>
         </div>
         {verdict && <p className="min-w-48 flex-1 border-l-[3px] border-graphite pl-6 text-lg text-graphite md:text-xl">{totalCovers({ sheets: totalSheets, onlyPlywood, withBanding: purchase.edgeBanding > 0, withFinish })}</p>}
@@ -453,18 +459,13 @@ export function Materials({ state, design, geo, catalog, instead, onRequest }: {
           verdict={verdict}
           design={design}
           onRequest={onRequest}
-          wall={wallPending && <WallQuestion design={design} anchoring={purchase.anchoring} />}
+          wall={design.wallAnchored && <WallQuestion design={design} anchoring={purchase.anchoring} />}
         />
       </div>
       {left(true)}
       <div className="flex flex-col gap-6 lg:col-span-2 lg:pt-6">
       <ReviewChecks verdict={verdict} />
       <section className="flex flex-col" aria-label="Lo que vas a comprar">
-        {design.wallAnchored && !wallPending && (
-          <Section minor title="Muro" aside={`${WALL_LABELS[wallOf(design)]} · Cambiar`}>
-            <WallQuestion design={design} anchoring={purchase.anchoring} />
-          </Section>
-        )}
         <Section title={sheetsHeading(onlyPlywood)} aside={`${totalSheets} ${totalSheets === 1 ? 'hoja' : 'hojas'}`} open>
         <div className="flex flex-col gap-4">
         {purchase.sheets.map((h, row) => {
@@ -475,7 +476,7 @@ export function Materials({ state, design, geo, catalog, instead, onRequest }: {
               <div className="flex flex-wrap border-t-[3px] border-l-[3px] border-graphite font-mono text-base md:text-xl *:flex *:min-h-12 *:grow *:items-center *:border-r-[3px] *:border-b-[3px] *:border-graphite *:px-4 *:py-2">
                 <span className="font-semibold">{h.material.name}</span>
                 <span className="numerals">{h.sheets} {h.sheets === 1 ? 'hoja' : 'hojas'}</span>
-                <span className="numerals font-semibold">{h.cost === null ? '—' : `${h.material.id in settings.prices ? '' : '~'}${weights.format(h.cost)}`}</span>
+                <span className="numerals font-semibold">{h.cost === null ? '—' : `${h.material.id in settings.prices ? '' : '~'}${formatPrice(h.cost)}`}</span>
                 <span><Price id={h.material.id} value={h.material.price} base={base(h.material.id)} unit="por hoja" /></span>
                 <span className="numerals">{meters(h.material.sheet.width)} × {meters(h.material.sheet.length)}</span>
                 <span className="numerals">desperdicio {percent(h.waste)}</span>
@@ -518,7 +519,7 @@ export function Materials({ state, design, geo, catalog, instead, onRequest }: {
                 )}
               </span>
               <span className="flex flex-col items-end">
-                <span className="numerals text-sm">{r.cost === null ? '—' : `${r.hardware.id in settings.prices ? '' : '~'}${weights.format(r.cost)}`}</span>
+                <span className="numerals text-sm">{r.cost === null ? '—' : `${r.hardware.id in settings.prices ? '' : '~'}${formatPrice(r.cost)}`}</span>
                 <Price id={r.hardware.id} value={r.hardware.price} base={base(r.hardware.id)} unit={r.hardware.perPack ? 'por paquete' : r.hardware.unit === 'meter' ? 'por metro' : 'c/u'} />
               </span>
             </li>
@@ -567,14 +568,12 @@ function NextStep({ pending, guide, onGuide }: { pending: { id: string; title: s
     if (!target) return
     const details = target.querySelector('details')
     if (details && !details.open) details.open = true
-    const headerBottom = document.getElementById('checkout-header')?.getBoundingClientRect().bottom ?? 0
-    const top = target.getBoundingClientRect().top - headerBottom - 12
-    window.scrollBy({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    revealCheckout(target, 'navigate')
     const control = target.querySelector<HTMLElement>('input:checked') ?? target.querySelector<HTMLElement>('summary, input')
     control?.focus({ preventScroll: true })
   }
   return (
-    <div className="sticky bottom-0 -mx-4 border-t-[6px] border-graphite bg-bone px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-8 md:px-8 lg:static lg:col-start-2 lg:row-start-2 lg:mx-0 lg:border-t-0 lg:border-b-[3px] lg:pt-0 lg:pr-0 lg:pb-6 lg:pl-8">
+    <div id="checkout-next" className="sticky bottom-0 -mx-4 border-t-[6px] border-graphite bg-bone px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-8 md:px-8 lg:static lg:col-start-2 lg:row-start-2 lg:mx-0 lg:border-t-0 lg:border-b-[3px] lg:pt-0 lg:pr-0 lg:pb-6 lg:pl-8">
       <Button variant="action" className="min-h-12 w-full px-3 py-2 max-[360px]:text-base! sm:px-5 lg:min-h-16 lg:text-2xl" onClick={go}>
         {next ? <span className="min-w-0 text-balance leading-tight">Siguiente: {next.title}</span> : <><Printer weight="bold" /> {guide}</>}
       </Button>

@@ -2,14 +2,14 @@
 
 Materials is a page of its own (`studio/Checkout.tsx` with `studio/Materials.tsx`, UI-90), printed in the two-ink system of UI-93: the Studio's black band with the furniture's name, then the estimated cost, what it covers and the review result as the first ruled row.
 
-On phones the review and any pending decision come before the cost. A blank price means unknown. Zero is valid. An invalid entry keeps the previous price until corrected.
+On phones the review and any pending decision come before the cost. A blank price means unknown. Zero is valid. An invalid entry keeps the previous price until corrected. Show centavos on unit prices and line items. Only the approximate total is rounded to whole pesos.
 
 The next decision can be above or below the current viewport. Its heading must clear the sticky furniture band, even when the name wraps. A selected cut repeats its number, name and dimensions under its sheet so that reading it does not depend on the drawing scale (UI-95).
 
 Below it, in reading order:
 
-1. **Pending decision:** one expanded item, a remaining-decision count, source/priority explanations, and the expert request or consultation action. Arithmetic checks and workshop advice remain supporting details.
-2. **Materials:** the sheets and their layouts and the numbered cut list are major sections, open by default; checks, hardware, finish, wall choice and pickup are minor ones. The layouts show existing offcuts; they do not guarantee that a leftover can replace a recommended part.
+1. **Pending decision:** one expanded item, a remaining-decision count, source/priority explanations, and the expert request or consultation action. Keep the wall question in place after it is answered so keyboard focus stays on the selected material. Only an unknown wall counts as pending. Arithmetic checks and workshop advice remain supporting details.
+2. **Materials:** the sheets and their layouts and the numbered cut list are major sections, open by default; checks, hardware, finish and pickup are minor ones. The layouts show existing offcuts; they do not guarantee that a leftover can replace a recommended part.
 3. **Get the guide:** the one vermilion action is «Revisar y ver materiales» before the review and the sticky next step after it; copying the lumberyard message is secondary. Pending designs explicitly open a guide with pending warnings.
 
 Advancing does not certify the design or require opening every disclosure. Unknown wall, missing prices and uncorrected problems remain visible in the exports.
@@ -48,4 +48,4 @@ In the browser, use catalog bases or the existing furniture fixtures with an abs
 
 For workshop changes, run `npm test`, `npm run lint`, `npm run build` and `npm run probe -- --all`. Export all three cabinet modes and complete bed, bookcase and table guides; render every PDF page and inspect diagrams, tables, page breaks and margins. Check mobile navigation, restoration of the document title, and recalculation of a saved zero-clearance sliding leaf. These checks validate the model and document; real material, joints and installation still need a dry assembly and physical validation.
 
-The clipboard live region needs a positioned containing block so it cannot enlarge the Studio document. Finish precautions and unknown-wall notices must survive collapsed options and exports.
+If clipboard access fails, select the manual copy field and reveal it between the sticky bars. The clipboard live region needs a positioned containing block so it cannot enlarge the Studio document. Finish precautions and unknown-wall notices must survive collapsed options and exports.

@@ -12,7 +12,7 @@ describe('parseCm', () => {
     expect(parseCm('37,5')).toBe(375)
   })
   it('gives nothing for empty, zero or text', () => {
-    for (const text of ['', '  ', '0', 'abc', '90 cm', '-5', '1e3']) expect(parseCm(text)).toBeNull()
+    for (const text of ['', '  ', '0', 'abc', '90 cm', '-5', '1e3', '9'.repeat(20), '9'.repeat(400)]) expect(parseCm(text)).toBeNull()
   })
 })
 

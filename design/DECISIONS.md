@@ -13,6 +13,8 @@ Start with the [brand](brand/README.md) and [visual north star](north-star/READM
 
 The [catalog](../src/ui/capture/Home.tsx) lets someone start from a piece they can already see. On a phone, keep creation above search in the page flow so it leaves every plate reachable. See [UI-79](decisions-history.md#ui-79) and [UI-94](decisions-history.md#ui-94).
 
+[Adjusting a base](../src/ui/capture/AdjustBase.tsx) uses the last entered measurements for both Studio and the room. An empty field keeps the base dimension. If a value is unreadable or the minimum exceeds the available space, lead back to the field. Only the explicit shortcut discards the adjustments. See [UI-96](decisions-history.md#ui-96).
+
 In the [room](../src/ui/room/Room.tsx), keep rotate, duplicate and remove together near the selected piece. These actions change its placement or presence in the room. See [UI-86](decisions-history.md#ui-86) and [UI-89](decisions-history.md#ui-89).
 
 ## Studio
@@ -27,6 +29,8 @@ The [Studio layout](../src/ui/studio/Studio.tsx) makes two separate decisions. T
 | Tablet | Numbered rows beside the drawing | Panel header |
 | Wide screen | [Ruled strip](../src/ui/studio/StepStrip.tsx) with current values | Studio header |
 
+Every cabinet opening selectable on the drawing must also be selectable from the panel by keyboard, including after a split. See [UI-96](decisions-history.md#ui-96).
+
 Keep the active step when the layout changes. Leaving with a draft offers apply, discard or keep editing in the [edit panel](../src/ui/studio/EditPanel.tsx). See [UI-76](decisions-history.md#ui-76), [UI-92](decisions-history.md#ui-92) and [UI-95](decisions-history.md#ui-95).
 
 ## Materials
@@ -34,6 +38,8 @@ Keep the active step when the layout changes. Leaving with a draft offers apply,
 On narrow screens show pending decisions before the estimate. In [Materials](../src/ui/studio/Materials.tsx) the primary action leads to the next decision, including an unknown wall type when anchoring is required. Once those decisions are settled it opens the guide. The question can be above or below the button. Leave its heading visible and focus the selected answer when one exists. See [UI-90](decisions-history.md#ui-90), [UI-91](decisions-history.md#ui-91) and [UI-94](decisions-history.md#ui-94).
 
 Keep the numbering consistent between the [cut list](../src/ui/studio/CutList.tsx) and the [sheet](../src/ui/studio/SheetDiagram.tsx). Hatch the chosen cut and repeat its number, name and dimensions below the sheet so it can be read without zooming. See [UI-82](decisions-history.md#ui-82) and [UI-95](decisions-history.md#ui-95).
+
+Keep the wall answer editable in place and the manual copy field clear of sticky controls. Preserve centavos on unit prices and subtotals. The [printed index](../src/ui/takeaway/workshop.css) gives each role its own row so a long label stays within its cell. See [UI-96](decisions-history.md#ui-96).
 
 ## Recording a change
 

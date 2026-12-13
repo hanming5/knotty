@@ -110,7 +110,11 @@ function Route({ roles }: { roles: RouteRole[] }) {
         const target = (event.target as HTMLElement).closest('a[href^="#"]')?.getAttribute('href')?.slice(1)
         if (!target) return
         event.preventDefault()
-        document.getElementById(target)?.scrollIntoView({ block: 'start' })
+        const section = document.getElementById(target)
+        if (!section) return
+        section.tabIndex = -1
+        section.focus({ preventScroll: true })
+        section.scrollIntoView({ block: 'start' })
       }}
     >
       {roles.map((r, i) => (

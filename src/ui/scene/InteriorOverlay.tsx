@@ -152,6 +152,7 @@ function CellActions({ plan, path, box, depth }: { plan: CabinetPlan; path: Cell
 }
 
 export function InteriorOverlay({ plan, geo, width, depth }: { plan: CabinetPlan; geo: Geometry; width: number; depth: number }) {
+  const roomForActions = useThree((s) => s.size.height >= 300)
   const chosen = useStore((s) => s.cell)
   const selectCell = useStore((s) => s.selectCell)
   const [hover, setHover] = useState<string | null>(null)
@@ -187,7 +188,7 @@ export function InteriorOverlay({ plan, geo, width, depth }: { plan: CabinetPlan
       {layout.lines.map((line) => (
         <LineHandle key={`${line.axis}-${line.at.join('.')}-${line.index}`} line={line} plan={plan} width={width} depth={depth} />
       ))}
-      {selected && <CellActions plan={plan} path={selected.path} box={selected} depth={depth} />}
+      {selected && roomForActions && <CellActions plan={plan} path={selected.path} box={selected} depth={depth} />}
     </group>
   )
 }

@@ -1,6 +1,6 @@
 import { named } from '../../application/named'
 import { ArrowLeft, ArrowRight, GearSix, Minus, Plus } from '@phosphor-icons/react'
-import { useEffect, useMemo, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { lossOf } from '../spotlight/swap'
 import { resolveGeometry } from '../../domain/design/resolve'
 import { exampleDesign, type Base } from '../../domain/furniture/examples'
@@ -24,16 +24,6 @@ import { RoomLauncher } from '../room/RoomLauncher'
 import { baseSource } from '../room/sources'
 
 const NO_GHOSTS: string[] = []
-const TYPING_PAUSE = 350
-
-function useDebounced<T>(value: T, ms: number): T {
-  const [settled, setSettled] = useState(value)
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), ms)
-    return () => clearTimeout(timer)
-  }, [value, ms])
-  return settled
-}
 
 // Panel titles in condensed capitals over an ink rule, as the Studio's panel prints them (UI-93).
 const heading = 'border-b-2 border-graphite pb-1 font-display text-xl font-semibold uppercase md:text-2xl'
@@ -72,9 +62,12 @@ export function AdjustBase({ base }: { base: Base }) {
   const [counted, setCounted] = useState<FurniturePlan>(base.plan)
   const [finish, setFinish] = useState<FinishId>(base.finish ?? 'none')
   const [countMessage, setCountMessage] = useState<string | null>(null)
-  const space = useDebounced(useMemo(() => spaceOf(typed), [typed]), TYPING_PAUSE)
-
-  const fit = useMemo(() => fitToSpace(counted, space, catalog), [counted, space, catalog])
+  const messageId = useId()
+  const inputs = useRef<Partial<Record<SpaceAxis, HTMLInputElement | null>>>({})
+  const fit = useMemo(() => fitToSpace(counted, spaceOf(typed), catalog), [counted, typed, catalog])
+  const invalid = SPACE_AXES.find(([axis]) => isUnreadable(typed[axis]))
+  const tooSmall = SPACE_AXES.find(([axis]) => fit.axes[axis].status === 'raised')
+  const problem = invalid ?? tooSmall
   const summary = useMemo(() => summarizePlan(fit.plan, catalog, finish), [fit.plan, catalog, finish])
   const lines = summaryLines(summary)
   const stopper = blocking(fit)
@@ -107,7 +100,15 @@ export function AdjustBase({ base }: { base: Base }) {
     if (lossOf(s)) s.openSpotlight(true, { name: example.name, code: base.code ?? null, example })
     else fromExample(example)
   }
-  const open = () => openExample(chosenExample(base, fit.plan, finish))
+  const open = () => {
+    if (problem) {
+      const input = inputs.current[problem[0]]
+      input?.focus()
+      input?.scrollIntoView({ block: 'center' })
+      return
+    }
+    openExample(chosenExample(base, fit.plan, finish))
+  }
 
   return (
     <div className="flex h-dvh flex-col bg-bone">
@@ -148,8 +149,9 @@ export function AdjustBase({ base }: { base: Base }) {
               </p>
               <RoomLauncher
                 source={baseSource(base, catalog, chosenExample(base, fit.plan, finish))}
-                className="mt-2 min-h-11 w-fit border-2! border-graphite! font-display text-base! font-semibold text-graphite! uppercase"
-                disabled={!shown.geo}
+                className="mt-2 min-h-11 w-fit disabled:opacity-50 border-2! border-graphite! font-display text-base! font-semibold text-graphite! uppercase"
+                disabled={!shown.geo || !!problem || !!stopper}
+                disabledReason={problem ? `Corregir ${problem[1].toLowerCase()}` : stopper ?? undefined}
               />
             </div>
 
@@ -161,16 +163,18 @@ export function AdjustBase({ base }: { base: Base }) {
                 <p className="text-base">Aproximado, en cm, está bien. Sin esto queda con las medidas de la base.</p>
                 <div className="grid grid-cols-3 gap-3">
                   {SPACE_AXES.map(([axis, label]) => {
-                    const unreadable = isUnreadable(typed[axis])
+                    const hasError = isUnreadable(typed[axis]) || fit.axes[axis].status === 'raised'
                     return (
                       <label key={axis} className={`flex flex-col gap-1 ${fieldLabel}`}>
                         {label}
-                        <span className={`flex min-h-12 items-center gap-1 border-2 bg-bone px-3 font-sans font-normal normal-case focus-within:outline-2 focus-within:outline-focus ${unreadable ? 'border-graphite border-l-8' : 'border-graphite'}`}>
+                        <span className={`flex min-h-12 items-center gap-1 border-2 bg-bone px-3 font-sans font-normal normal-case focus-within:outline-2 focus-within:outline-focus ${hasError ? 'border-graphite border-l-8' : 'border-graphite'}`}>
                           <input
                             inputMode="decimal"
                             value={typed[axis]}
                             placeholder={String(Math.round(baseMeasures[axis] / 10))}
-                            aria-invalid={unreadable}
+                            ref={(el) => { inputs.current[axis] = el }}
+                            aria-invalid={hasError}
+                            aria-describedby={hasError ? messageId : undefined}
                             onChange={(e) => setTyped((t) => ({ ...t, [axis]: e.target.value }))}
                             className="numerals min-w-0 flex-1 bg-transparent text-lg text-graphite outline-none placeholder:text-graphite-2"
                           />
@@ -180,8 +184,8 @@ export function AdjustBase({ base }: { base: Base }) {
                     )
                   })}
                 </div>
-                <div aria-live="polite" className="flex flex-col gap-1 text-sm">
-                  {SPACE_AXES.some(([axis]) => isUnreadable(typed[axis])) && <ErrorText>Escribe solo números, por ejemplo 90 o 37.5.</ErrorText>}
+                <div id={messageId} aria-live="polite" className="flex flex-col gap-1 text-sm">
+                  {invalid && <ErrorText>Escribe solo números, por ejemplo 90 o 37.5.</ErrorText>}
                   {notes.map((n) => (
                     <p key={n} className="text-graphite-2">
                       {n}
@@ -232,8 +236,8 @@ export function AdjustBase({ base }: { base: Base }) {
               </div>
             )}
             {/* Opening the Studio is this screen's one action, so it carries the vermilion (UI-93). */}
-            <Button variant="action" className="min-h-14 w-full text-lg" disabled={stopper !== null} onClick={open}>
-              Abrir en el Studio <ArrowRight weight="bold" />
+            <Button variant="action" className="min-h-14 w-full text-lg" disabled={!problem && stopper !== null} onClick={open}>
+              {problem ? `Corregir ${problem[1].toLowerCase()}` : 'Abrir en el Studio'} <ArrowRight weight="bold" />
             </Button>
             <Button variant="ghost" className="min-h-11 w-full text-base" onClick={() => openExample(base)}>
               Saltar y usar la base tal cual

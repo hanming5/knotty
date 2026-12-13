@@ -2,6 +2,7 @@ import { Check, Copy } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Button } from '../system/components'
 import { TextArea } from '../system/Field'
+import { revealCheckout } from './checkoutScroll'
 import { beforeLeaving, copyLabel, type CopyState } from './copyListLabels'
 
 /** Puts the cut list on the clipboard as a message; where the browser will not, the text is there to select. */
@@ -27,7 +28,10 @@ export function CopyList({ text, variant = 'secondary' }: { text: string; varian
       {state === 'failed' && (
         <>
           <p className="text-sm text-graphite">Copia el texto y pégalo en WhatsApp.</p>
-          <TextArea autoFocus readOnly rows={8} value={text} aria-label="Lista para copiar manualmente" onFocus={(e) => e.target.select()} className="w-full" />
+          <TextArea autoFocus readOnly rows={8} value={text} aria-label="Lista para copiar manualmente" onFocus={(e) => {
+            e.currentTarget.select()
+            revealCheckout(e.currentTarget)
+          }} className="max-h-[40dvh] w-full" />
         </>
       )}
     </div>
@@ -36,7 +40,7 @@ export function CopyList({ text, variant = 'secondary' }: { text: string; varian
 
 export function BeforeLeaving({ hasDrawer }: { hasDrawer: boolean }) {
   return (
-    <div className="flex flex-col gap-1 text-sm">
+    <div className="flex break-inside-avoid flex-col gap-1 text-sm">
       <p className="font-medium">Antes de irte de la maderería</p>
       <ol className="flex list-decimal flex-col gap-1 pl-5">
         {beforeLeaving(hasDrawer).map((step) => (

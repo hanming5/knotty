@@ -1,6 +1,6 @@
 import { ArrowClockwise, ArrowCounterClockwise, CheckSquare, Hammer, Warning, Wrench, XSquare } from '@phosphor-icons/react'
-import { useId, useRef, useState, type ReactNode } from 'react'
-import type { Design } from '../../domain/design/schema'
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { wallOf, type Design } from '../../domain/design/schema'
 import type { PurchaseReview } from '../../domain/session/state'
 import { purchaseReviewItems, type PurchaseReviewItem } from '../../domain/session/purchaseReview'
 import type { Check, Verdict } from '../../domain/checks/viability/viability'
@@ -8,6 +8,7 @@ import { Button } from '../system/components'
 import { useExpertStatus } from '../shell/expertStatus'
 import { useStore } from '../store'
 import { withPageTransition } from '../system/pageTransition'
+import { revealCheckout } from './checkoutScroll'
 import { ReviewActivity } from './ReviewActivity'
 import { Section } from './Section'
 
@@ -114,17 +115,25 @@ export function VerdictCard({ verdict, design, onRequest, wall = null }: { verdi
     decided(item, 'requested')
     onRequest(item.request ?? `Explícame cómo resolver este pendiente: ${item.title}. ${item.detail}`)
   }
-  const pending = undecided.length + (wall ? 1 : 0)
+  const material = wallOf(design)
+  const wallPending = !!wall && material === 'unknown'
+  const pending = undecided.length + (wallPending ? 1 : 0)
+  const status = useRef<HTMLDivElement>(null)
+  const previousWall = useRef(material)
+  useLayoutEffect(() => {
+    if (previousWall.current !== material && status.current) revealCheckout(status.current)
+    previousWall.current = material
+  }, [material])
   return (
     <div className="flex flex-col gap-4">
       {/* What the person has to do on this page, so it heads its block like a section of the ticket (UI-93). */}
-      <div role="status" className="flex flex-col gap-1 border-t-[3px] border-graphite pt-3">
+      <div ref={status} role="status" className="flex flex-col gap-1 border-t-[3px] border-graphite pt-3">
         <p className="font-display text-2xl leading-tight font-semibold uppercase md:text-3xl">{pending ? `${pending} ${pending === 1 ? 'decisión por tomar' : 'decisiones por tomar'}` : 'No hay decisiones pendientes en esta revisión'}</p>
         {undecided.length > 1 && <p className="text-base leading-relaxed md:text-lg">Abre un pendiente para revisar el motivo y elegir qué hacer.</p>}
       </div>
       {choices.length > 0 && <p role="status" className="text-sm leading-relaxed text-graphite">Tus decisiones quedan registradas. Solo un cambio aplicado y revisado puede corregir los problemas.</p>}
       <div className="flex flex-col gap-3">
-        {wall && <div id={pendingId('wall')}>{wall}</div>}
+        {wall && <div id={wallPending ? pendingId('wall') : undefined}>{wall}</div>}
         {items.map((item) => {
           const choice = choices.find((choice) => choice.id === item.id)?.choice
           const why = purpose(item)

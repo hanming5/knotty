@@ -8,13 +8,13 @@ import { materialById } from '../../domain/materials/catalog'
 import type { FurnitureSource } from '../../domain/furniture/room/layout'
 
 /** `round`: an icon only, for the Studio's scene, where the pill would take the slot of the next step (UI-90). */
-export function RoomLauncher({ source, className, disabled = false, round = false }: { source: FurnitureSource; className?: string; disabled?: boolean; round?: boolean }) {
+export function RoomLauncher({ source, className, disabled = false, disabledReason, round = false }: { source: FurnitureSource; className?: string; disabled?: boolean; disabledReason?: string; round?: boolean }) {
   const returning = useRoom((s) => !!s.layout && s.layout.items.some((i) => i.kind === 'furniture' && i.source.identity === source.identity))
   const open = useStore((s) => s.setRoomOpen)
   const { catalog } = useServices()
   const available = source.design.pieces.every((p) => !!materialById(catalog, p.material))
   const label = returning ? 'Volver a mi espacio' : 'Ver en tu espacio'
-  const reason = !available ? 'Esta ficha necesita materiales que no están disponibles.' : disabled ? 'Vuelve al diseño actual y revisa su geometría para verlo en tu espacio.' : undefined
+  const reason = !available ? 'Esta ficha necesita materiales que no están disponibles.' : disabled ? disabledReason ?? 'Vuelve al diseño actual y revisa su geometría para verlo en tu espacio.' : undefined
   const launch = (e: MouseEvent<HTMLButtonElement>) => {
     useRoom.getState().launch(source, e.currentTarget)
     open(true)

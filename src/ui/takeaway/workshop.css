@@ -70,9 +70,14 @@
   /* The assembly's half starts on its own page, so the lumberyard's pages can travel without it. */
   .role-group { display: block; }
   .role-group > * + * { margin-top: 6mm; }
-  .role-group > section::before { display: inline-block; margin-bottom: 2mm; }
+  .role-group > section::before { display: block; width: fit-content; margin-bottom: 2mm; break-after: avoid; }
   .role-group-assembly, #assembly { break-before: page; }
-  .guide-route a { color: inherit; }
+  .guide-route { display: block; break-inside: avoid; }
+  .guide-route > div + div { margin-top: 3mm; border-left: 0; }
+  .guide-route ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .guide-route a { color: inherit; min-height: 0; gap: 2mm; padding: 2mm; }
+  .guide-route .numerals { font-size: 15pt; }
+  .guide-route a span + span { font-size: 11pt; padding-left: 2mm; }
   .workshop-document p { break-inside: avoid; }
   .workshop-document figure { margin-bottom: 4mm; }
 }
