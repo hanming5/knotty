@@ -1,4 +1,4 @@
-import { expect, openCatalog, test } from './helpers'
+import { expect, openCatalog, openInStudio, test } from './helpers'
 
 test('switching the expert resets the unfinished form', async ({ page }) => {
   await openCatalog(page)
@@ -71,6 +71,61 @@ for (const [provider, api, model] of [
   })
 }
 
+test('a remote SheLLM review streams from the selected instance after reload', async ({ page }) => {
+  const api = 'https://live.example/instance'
+  const endpoint = `${api}/v1/chat/completions`
+  const opinion = { verdict: 'viable', summary: 'Respuesta de prueba de SheLLM.', problems: [], tips: [] }
+  const chunk = { choices: [{ delta: { content: JSON.stringify(opinion) }, finish_reason: 'stop' }] }
+  await page.route(endpoint, (route) => route.fulfill({
+    contentType: 'text/event-stream',
+    headers: { 'access-control-allow-origin': '*' },
+    body: `data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`,
+  }))
+  await openCatalog(page)
+  await page.getByRole('button', { name: 'Conectar experto' }).first().click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByText('SheLLM', { exact: true }).click()
+  await dialog.getByLabel('Dirección', { exact: true }).fill(`${api}/v1`)
+  await dialog.getByLabel(/Llave de tu experto/).fill('instance-only')
+  await dialog.getByRole('button', { name: 'Conectar', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await openInStudio(page, 'Librero abierto')
+  await page.getByRole('button', { name: 'Preparar materiales' }).click()
+  const request = page.waitForRequest(endpoint)
+  await page.getByRole('button', { name: 'Revisar y ver materiales' }).click()
+  const review = await request
+  expect(review.method()).toBe('POST')
+  expect(await review.headerValue('authorization')).toBe('Bearer instance-only')
+  expect(await review.headerValue('referer')).toBeNull()
+  await page.getByText('Leer la opinión del experto').click()
+  await expect(page.getByText(opinion.summary)).toBeVisible()
+})
+
+test('a redirect from SheLLM stops the request at the configured instance', async ({ context }) => {
+  const page = await context.newPage()
+  let forwarded = false
+  page.on('request', (request) => {
+    if (new URL(request.url()).hostname === 'other.invalid') forwarded = true
+  })
+  await page.route('https://other.invalid/**', (route) => route.fulfill({ json: { data: [] } }))
+  await page.route('https://live.example/v1/models', (route) => route.fulfill({
+    status: 307,
+    headers: { 'access-control-allow-origin': '*', location: 'https://other.invalid/v1/models' },
+  }))
+  await openCatalog(page)
+  await page.getByRole('button', { name: 'Ajustes', exact: true }).first().click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByText('SheLLM', { exact: true }).click()
+  await dialog.getByLabel('Dirección', { exact: true }).fill('https://live.example')
+  await dialog.getByLabel(/^API key/).fill('instance-only')
+  const sent = page.waitForRequest('https://live.example/v1/models')
+  await dialog.getByRole('button', { name: 'Cargar lista' }).click()
+  expect(await (await sent).headerValue('authorization')).toBe('Bearer instance-only')
+  await expect(dialog.getByRole('alert')).toContainText('No se pudo conectar con SheLLM')
+  expect(forwarded).toBe(false)
+  await page.close()
+})
+
 test('the built pages reserve provider connections for the catalog', async ({ page }) => {
   const connections = async (path: string) => {
     await page.goto(path)
@@ -80,10 +135,10 @@ test('the built pages reserve provider connections for the catalog', async ({ pa
   for (const path of ['/', '/marca/', '/presentacion/']) {
     expect(await connections(path)).toBe("connect-src 'self'")
   }
-  expect(await connections('/catalog/')).toBe("connect-src 'self' https: http://localhost:* http://127.0.0.1:*")
+  expect(await connections('/catalog/')).toBe("connect-src 'self' https://api.anthropic.com https://api.openai.com")
 })
 
-test('Chromium enforces the public site connection policy before sending a request', async ({ context }) => {
+test('the catalog blocks direct connections to other HTTPS hosts', async ({ context }) => {
   // A policy violation intentionally logs a console error, so isolate it from the normal page.
   const probe = await context.newPage()
   let contacted = false
@@ -91,7 +146,7 @@ test('Chromium enforces the public site connection policy before sending a reque
     contacted = true
     await route.fulfill({ status: 200 })
   })
-  await probe.goto('/')
+  await openCatalog(probe)
   const directive = await probe.evaluate(() => new Promise<string>((resolve) => {
     document.addEventListener('securitypolicyviolation', (event) => {
       if (event.blockedURI.startsWith('https://other.invalid')) resolve(event.effectiveDirective)

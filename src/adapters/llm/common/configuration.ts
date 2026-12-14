@@ -47,7 +47,6 @@ const OLD_STORAGE: Record<string, KeyStorage> = { memoria: 'memory', pestana: 't
 function read(storage: Storage, tab: Storage): LLMConfiguration {
   try {
     const saved = JSON.parse(readStored(storage, STORAGE_KEY, OLDER_KEY) ?? 'null') as (Partial<LLMConfiguration> & SavedV1) | null
-    const keys = JSON.parse(readStored(tab, TAB_KEY, OLDER_TAB_KEY) ?? '{}') as Keyring
     const active = saved?.active ?? (saved?.activo ? (OLD_PROVIDER[saved.activo] ?? (saved.activo as Provider)) : INITIAL_CONFIGURATION.active)
     const keyStorage = saved?.keyStorage ?? (saved?.guardado ? OLD_STORAGE[saved.guardado] : undefined) ?? (saved?.recordarEnPestana ? 'tab' : 'memory')
     const connection = (p: RealProvider) => {
@@ -66,6 +65,8 @@ function read(storage: Storage, tab: Storage): LLMConfiguration {
       keyStorage,
       connections: Object.fromEntries(PROVIDERS.map((p) => [p, connection(p)])) as LLMConfiguration['connections'],
     }
+    if (keyStorage !== 'tab') return base
+    const keys = JSON.parse(readStored(tab, TAB_KEY, OLDER_TAB_KEY) ?? '{}') as Keyring
     return withKeys(base, keys)
   } catch {
     return INITIAL_CONFIGURATION
@@ -83,7 +84,7 @@ export function createPreferences(storage: Storage = localStorage, tab: Storage 
     queue = done.catch(() => undefined)
     return done
   }
-  if (vault.exists()) current = { ...current, keyStorage: 'encrypted' }
+  if (vault.exists()) current = stripKeys({ ...current, keyStorage: 'encrypted' })
 
   const listeners = new Set<() => void>()
   const notify = () => {

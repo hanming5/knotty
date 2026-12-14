@@ -4,7 +4,7 @@ export const PROVIDER_HOSTS = {
   shellm: 'http://127.0.0.1:6100',
 } as const
 
-export const LOCAL_SHELLM_HOSTS = ['localhost', '127.0.0.1']
+const LOCAL_SHELLM_HOSTS = ['localhost', '127.0.0.1']
 export const SHELLM_ERROR = 'Usa HTTPS para tu servidor o HTTP en localhost o 127.0.0.1. Escribe la llave en su propio campo.'
 
 /** A reverse proxy may serve multiple instances under different paths on the same host. */

@@ -4,17 +4,15 @@ import { join, relative, resolve, sep } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { LOCAL_SHELLM_HOSTS } from './src/ports/providerHosts.ts'
+import { PROVIDER_HOSTS } from './src/ports/providerHosts.ts'
 
-// Users supply their own HTTPS SheLLM instance at runtime.
-const destinations = ['https:', ...LOCAL_SHELLM_HOSTS.map((host) => `http://${host}:*`)]
 const policy = (app: boolean) => [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
   "img-src 'self' data: blob:",
-  app ? `connect-src 'self' ${destinations.join(' ')}` : "connect-src 'self'",
+  app ? `connect-src 'self' ${PROVIDER_HOSTS.anthropic} ${PROVIDER_HOSTS.openai}` : "connect-src 'self'",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",

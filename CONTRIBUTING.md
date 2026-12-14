@@ -178,6 +178,8 @@ The person's designs live in the browser (IndexedDB, with `localStorage` as the 
 
 ### API keys
 
+The built catalog allows direct connections to its own origin, Anthropic and OpenAI. The other pages only connect to their own origin. SheLLM runs requests through a dedicated web worker so a user can choose an HTTPS instance without opening the document's connection policy to all HTTPS sites. The worker validates the base URL and constructs only the model list and chat routes. A worker has its own execution context, so the document policy alone cannot protect against compromised application code. Run `e2e/connect.spec.ts` against the production build when changing this boundary.
+
 They are never saved in plain text in `localStorage`: they live in memory, in the tab or encrypted with a passphrase. The tests in `configuration.test.ts` check that the key does not appear in what is saved; if you touch preferences, they must keep passing. Do not paste keys in issues, PRs or in the exported log (it is exported without them).
 
 ### Prompts

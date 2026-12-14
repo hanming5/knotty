@@ -1,4 +1,6 @@
 import { PROVIDER_HOSTS, shellmBaseUrl, SHELLM_ERROR } from '../../ports/providerHosts'
+import { fetchCompatible } from './compatibleFetch'
+import { requestSheLLM } from './shellmFetch'
 import type { LLMProvider } from '../../ports/LLMProvider'
 import { createExpert, type Content, type Transport } from './common/expert'
 import { ProviderError } from './common/errors'
@@ -47,10 +49,18 @@ function timeoutCut(c: { provider?: CompatibleConnection['provider'] }, seconds:
   return `${name} cortó la petición a los ${seconds} s: el modelo tardó más que su límite de tiempo. Armar el diseño completo puede tomar 2 o 3 minutos; ${c.provider === 'shellm' ? 'sube TIMEOUT_MS de SheLLM a 300000' : 'intenta de nuevo'} o usa un modelo más rápido.`
 }
 
+type Endpoint = Pick<CompatibleConnection, 'provider' | 'host' | 'apiKey'>
+
+function send(c: Endpoint, signal: AbortSignal, body?: string) {
+  const request = { host: normalizeHost(c.host), apiKey: c.apiKey, body }
+  if (c.provider === 'shellm' && typeof window !== 'undefined') return requestSheLLM(request, signal)
+  return fetchCompatible(request, signal)
+}
+
 /** Does the host answer a GET? If so, what failed was the POST itself. */
-async function answers(c: Pick<CompatibleConnection, 'host' | 'apiKey'>) {
+async function answers(c: Endpoint) {
   try {
-    const r = await fetch(`${normalizeHost(c.host)}/v1/models`, { redirect: 'error', signal: AbortSignal.timeout(5000), headers: c.apiKey ? { authorization: `Bearer ${c.apiKey}` } : {} })
+    const r = await send(c, AbortSignal.timeout(5000))
     return r.ok || r.status === 304
   } catch {
     return false
@@ -63,23 +73,18 @@ function postBlocked(c: Pick<CompatibleConnection, 'host'> & { provider?: Compat
   return `${name} responde, pero el navegador no pudo mandarle el pedido${kb ? ` (${kb} KB)` : ''}. Suele ser CORS del POST: que permita las cabeceras Content-Type y Authorization desde ${typeof location === 'undefined' ? 'este sitio' : location.origin}. Si hay un proxy o túnel enfrente, revisa también su límite de tamaño y de tiempo.`
 }
 
-async function ask(c: Pick<CompatibleConnection, 'host' | 'apiKey'> & { provider?: CompatibleConnection['provider'] }, route: string, init: RequestInit = {}, onResponse?: () => void) {
+async function ask(c: Endpoint, init: { signal?: AbortSignal; body?: string } = {}, onResponse?: () => void) {
   let response: Response
   const limit = AbortSignal.timeout(LIMIT_MS)
   const start = Date.now()
   try {
-    response = await fetch(`${normalizeHost(c.host)}/v1${route}`, {
-      ...init,
-      redirect: 'error',
-      signal: init.signal ? AbortSignal.any([init.signal, limit]) : limit,
-      headers: { 'content-type': 'application/json', ...(c.apiKey ? { authorization: `Bearer ${c.apiKey}` } : {}) },
-    })
+    response = await send(c, init.signal ? AbortSignal.any([init.signal, limit]) : limit, init.body)
   } catch (e) {
     if (limit.aborted && !init.signal?.aborted) throw new Error(`El experto tardó más de ${LIMIT_MS / 60_000} minutos en responder. Intenta de nuevo o con un modelo más rápido.`)
     const seconds = Math.round((Date.now() - start) / 1000)
     // A cut after a long time is a time limit, even when it arrives without CORS headers and looks like no connection.
     if (e instanceof TypeError && seconds >= LATE_CUTOFF_S) throw new Error(timeoutCut(c, seconds))
-    if (e instanceof TypeError) throw new Error(init.method === 'POST' && (await answers(c)) ? postBlocked(c, init.body) : offline(c))
+    if (e instanceof TypeError) throw new Error(init.body !== undefined && !init.signal?.aborted && (await answers(c)) ? postBlocked(c, init.body) : offline(c))
     throw new ProviderError(e)
   }
   if (response.status === 401 || response.status === 403) throw new Error(c.apiKey ? 'La API key no es válida.' : 'El host pide una API key.')
@@ -167,8 +172,7 @@ export function createCompatible(connection: CompatibleConnection): LLMProvider 
             ]
         const instruction = withSchema ? system : `${system}\n\n# Output format\nAnswer only with a JSON object that follows this JSON Schema, with no text around it:\n${JSON.stringify(schema)}`
         try {
-          const r = (await ask(c, '/chat/completions', {
-            method: 'POST',
+          const r = (await ask(c, {
             signal,
             body: JSON.stringify({
               model: c.model,
@@ -207,7 +211,7 @@ export function createCompatible(connection: CompatibleConnection): LLMProvider 
 export async function compatibleModels(c: Pick<CompatibleConnection, 'host' | 'apiKey'>, openAIOnly: boolean): Promise<string[]> {
   const host = openAIOnly ? PROVIDER_HOSTS.openai : shellmBaseUrl(c.host)
   if (!host) throw new Error(SHELLM_ERROR)
-  const r = (await ask({ host, apiKey: c.apiKey, provider: openAIOnly ? 'openai' : 'shellm' }, '/models')) as { data?: { id: string }[] }
+  const r = (await ask({ host, apiKey: c.apiKey, provider: openAIOnly ? 'openai' : 'shellm' })) as { data?: { id: string }[] }
   const ids = (r.data ?? []).map((m) => m.id)
   return openAIOnly ? ids.filter((id) => /^(gpt|o\d|chatgpt)/.test(id) && !/audio|realtime|transcribe|tts|image|search/.test(id)).sort() : ids
 }

@@ -109,6 +109,20 @@ describe('model preferences', () => {
     expect(p.load().connections.anthropic.apiKey).toBe(KEY)
   })
 
+  it('ignores stale tab keys after choosing memory or locking a vault in another tab', async () => {
+    const n = browser()
+    await n.open().save(withKey('memory'))
+    n.tab.setItem('knotty:tab-keys', JSON.stringify({ anthropic: 'stale-key' }))
+    expect(n.open().load().connections.anthropic.apiKey).toBe('')
+    await n.open().save(withKey('tab'))
+    await createVault(n.local, 1000).seal({ anthropic: 'vault-key' }, 'test phrase')
+    const locked = n.open()
+    expect(locked.vaultState()).toBe('locked')
+    expect(locked.load().connections.anthropic.apiKey).toBe('')
+    await locked.unlock('test phrase')
+    expect(locked.load().connections.anthropic.apiKey).toBe('vault-key')
+  })
+
   it('in memory: never writes the key and loses it on reload', async () => {
     const n = browser()
     await n.open().save(withKey('memory'))

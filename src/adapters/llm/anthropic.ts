@@ -11,7 +11,7 @@ const WITH_FALLBACK = ['claude-opus-5', 'claude-fable-5-1']
 /** The SDK is heavy: it loads the first time Claude is used. */
 async function client(apiKey: string) {
   const { default: Anthropic } = await import('@anthropic-ai/sdk')
-  return new Anthropic({ apiKey, baseURL: PROVIDER_HOSTS.anthropic, fetchOptions: { redirect: 'error' }, dangerouslyAllowBrowser: true, maxRetries: 1, timeout: 300_000 })
+  return new Anthropic({ apiKey, baseURL: PROVIDER_HOSTS.anthropic, fetchOptions: { redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }, dangerouslyAllowBrowser: true, maxRetries: 1, timeout: 300_000 })
 }
 
 // Schemas the API refused to compile into a grammar: from then on they travel in the prompt, and Zod still validates the answer.

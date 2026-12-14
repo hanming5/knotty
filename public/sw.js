@@ -22,7 +22,7 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url)
-  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin || e.request.cache === 'no-store') return
 
   if (e.request.mode === 'navigate') {
     const path = url.pathname.endsWith('/index.html') ? url.pathname.slice(0, -10) : url.pathname

@@ -38,7 +38,7 @@ The Studio starts in **Sin experto**. You can open a ficha and ask for changes t
 
 **Bring your own key (BYOK).** In **Conectar experto**, use your Anthropic API key for Claude or your OpenAI API key for GPT models. For [SheLLM](https://rodacato.github.io/SheLLM/), enter your instance’s HTTPS API address, with or without `/v1`, and its own key if required. Local instances can also use HTTP on `localhost` or `127.0.0.1` with your chosen port. The browser sends requests, attached photos and the corresponding key directly to the selected service.
 
-Knotty stores keys in memory, in the current tab or encrypted in the browser with a passphrase. Re-enter your optional SheLLM key when changing its address or upgrading from a version that saved keys without an address.
+Knotty stores keys in memory, in the current tab or encrypted in the browser with a passphrase. Re-enter your optional SheLLM key when changing its address or upgrading from a version that saved keys without an address. Use the final API URL because provider requests do not follow redirects.
 
 ## Architecture
 
