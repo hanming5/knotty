@@ -120,7 +120,8 @@ describe('hardware to draw', () => {
       expect(parts.filter((p) => p.kind === 'screw')).toHaveLength(bought('screw'))
       expect(parts.filter((p) => p.kind === 'dowel')).toHaveLength(bought('dowel'))
       expect(parts.filter((p) => p.kind === 'shelf-pin')).toHaveLength(bought('shelf-pin'))
-      expect(parts.filter((p) => p.kind === 'hole')).toHaveLength(bought('screw') + bought('dowel'))
+      // A shelf's spare holes are drilled, not bought.
+      expect(parts.filter((p) => p.kind === 'hole' && !p.shows)).toHaveLength(bought('screw') + bought('dowel'))
     }
   })
   it('shows the head of each bolt on the outside of the side it goes through, and its barrel nut under the board it holds', () => {
@@ -213,7 +214,8 @@ describe('hardware to draw', () => {
     const geo = analyze(exampleBookcase, testCatalog).geo!
     const u = exampleBookcase.joints.find((j) => j.type === 'shelf-pin')!
     const [shelf, side] = [geo.boxes.get(u.a)!, geo.boxes.get(u.b)!]
-    const pins = hardwareParts({ ...exampleBookcase, joints: [u] }, geo.boxes, testCatalog)
+    const parts = hardwareParts({ ...exampleBookcase, joints: [u] }, geo.boxes, testCatalog)
+    const pins = parts.filter((p) => p.kind === 'shelf-pin')
     expect(pins).toHaveLength(2)
     for (const p of pins) {
       if (p.kind !== 'shelf-pin') throw new Error('not a pin')
@@ -222,6 +224,24 @@ describe('hardware to draw', () => {
       const [lo, hi] = [p.center[0] - p.length / 2, p.center[0] + p.length / 2]
       expect(lo < side.x1 && hi > side.x0).toBe(true)
       expect(lo < shelf.x1 && hi > shelf.x0).toBe(true)
+    }
+  })
+  it('drills the side above and below each pin every 32 mm, on the face toward the shelf, within the side', () => {
+    const geo = analyze(exampleBookcase, testCatalog).geo!
+    const u = exampleBookcase.joints.find((j) => j.type === 'shelf-pin')!
+    const side = geo.boxes.get(u.b)!
+    const parts = hardwareParts({ ...exampleBookcase, joints: [u] }, geo.boxes, testCatalog)
+    const pin = parts.find((p) => p.kind === 'shelf-pin')
+    if (pin?.kind !== 'shelf-pin') throw new Error('no pin')
+    const row = parts.filter((p) => p.kind === 'hole' && p.center[2] === pin.center[2])
+    expect(row.length).toBeGreaterThan(0)
+    for (const h of row) {
+      if (h.kind !== 'hole') throw new Error('not a hole')
+      expect(h).toMatchObject({ owner: u.b, axis: 'x', diameter: 5, shows: true })
+      expect([side.x0, side.x1]).toContain(h.center[0])
+      expect(Math.abs(h.center[1] - pin.center[1]) % 32).toBeCloseTo(0, 5)
+      expect(h.center[1]).toBeGreaterThan(side.y0)
+      expect(h.center[1]).toBeLessThan(side.y1)
     }
   })
 })

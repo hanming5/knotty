@@ -7,8 +7,8 @@ import type { Geometry } from '../../domain/design/resolve'
 import type { Turn } from './open'
 import { stayArms, type Stay } from './stay'
 
-// Runners, hinges, a lid's piano hinge and stay, and what a knock-down fitting leaves in sight (a bolt's head, its nut, a minifix's cam), drawn in metal.
-// Taken apart, each piece also carries its dowels, screws and shelf pins, and shows the holes the others go into.
+// Runners, hinges, a lid's piano hinge and stay, shelf pins with their row of holes, and what a knock-down fitting leaves in sight, drawn in metal.
+// Taken apart, each piece also carries its dowels and screws, and shows the holes the others go into.
 
 const MM = 0.001
 const NO_OFFSET: [number, number, number] = [0, 0, 0]
@@ -19,8 +19,8 @@ const PLUG_HEIGHT = 2
 const DOWEL = { color: '#d9b98a', metalness: 0, roughness: 0.8 }
 const HOLE = { color: '#2a211b', metalness: 0, roughness: 1 }
 const SCREW_HEAD = { diameter: 8, height: 2 }
-/** What holds two pieces together sits inside the wood: it only shows with the furniture taken apart. */
-const INSIDE = new Set<HardwarePart['kind']>(['dowel', 'screw', 'shelf-pin', 'hole'])
+/** What holds two pieces together sits inside the wood: it only shows with the furniture taken apart. A shelf pin stands out under its shelf, so it shows. */
+const INSIDE = new Set<HardwarePart['kind']>(['dowel', 'screw', 'hole'])
 const LOOK = { plug: PLUG, hole: HOLE, cap: METAL, dowel: DOWEL, runner: METAL, hinge: METAL, screw: METAL, 'shelf-pin': METAL, 'piano-hinge': METAL, 'closet-rod': METAL }
 const AXIS = { x: 0, y: 1, z: 2 }
 const PLUG_PROUD = 0.8
@@ -136,7 +136,7 @@ export function Hardware({ design, geo, catalog, offsets, swings, selected, hidd
   const byOwner = useMemo(() => {
     const by = new Map<string, HardwarePart[]>()
     for (const part of hardwareParts(design, geo.boxes, catalog)) {
-      if (hidden.includes(part.owner) || (!apart && INSIDE.has(part.kind))) continue
+      if (hidden.includes(part.owner) || (!apart && INSIDE.has(part.kind) && !(part.kind === 'hole' && part.shows))) continue
       by.set(part.owner, [...(by.get(part.owner) ?? []), part])
     }
     return by

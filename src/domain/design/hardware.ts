@@ -30,6 +30,8 @@ const BOLT = { diameter: 6, pilot: 7, head: 14, nut: 10, nutFromTip: 8 }
 const CAM = { diameter: 15, fromEdge: 34, pin: 7, pilot: 8, dowelAside: 32 }
 /** A 5 mm shelf pin: this much of it sticks out under the shelf. */
 const SHELF_PIN = { diameter: 5, length: 16, out: 8 }
+/** Holes drilled above and below each pin, 32 mm apart; none closer than `margin` to the end of the side. */
+const PIN_ROW = { pitch: 32, each: 3, margin: 40 }
 /** A piano hinge's knuckle, and a friction stay: where its ends are screwed, from the hinge along the lid and down and out along the wall, and how far in from the lid's edge it sits. */
 const PIANO_KNUCKLE = 6
 /** A closet rod as the hardware stores sell it: about an inch across. */
@@ -47,8 +49,8 @@ export type HardwarePart =
   | { kind: 'hinge'; owner: string; center: [number, number, number]; diameter: number; depth: number }
   /** On the face of `owner` away from the piece the dowel goes into, looking out along `axis` in the direction `outward`. */
   | { kind: 'plug'; owner: string; center: Point; axis: Axis; outward: 1 | -1; diameter: number }
-  /** Where a dowel or a screw enters `owner`, on the face it meets the other piece with. */
-  | { kind: 'hole'; owner: string; center: Point; axis: Axis; outward: 1 | -1; diameter: number }
+  /** Where a dowel or a screw enters `owner`, on the face it meets the other piece with. `shows`: an open hole, like a shelf's spare ones, that is seen with the furniture put together. */
+  | { kind: 'hole'; owner: string; center: Point; axis: Axis; outward: 1 | -1; diameter: number; shows?: true }
   /** Metal that shows on a face of `owner` with the furniture put together: the head of a bolt, its barrel nut or the cam of a minifix. */
   | { kind: 'cap'; owner: string; center: Point; axis: Axis; outward: 1 | -1; diameter: number }
   /** A rod lying along `axis`, `center` at its middle. A dowel stays in the piece that takes it; a pin in the side that carries the shelf; a piano hinge on the board the lid hinges on; a closet rod under the board over it. */
@@ -158,9 +160,16 @@ export function hardwareParts(design: Design, boxes: Map<string, Box>, catalog: 
       }
       // The shelf rests on its pins, so they sit just under it; only on an upright, where under is down.
       if (u.type === 'shelf-pin' && face === 'x') {
-        for (const center of m.points(count, (toward === 1 ? b.x0 : b.x1) + toward * (SHELF_PIN.length / 2 - SHELF_PIN.out))) {
+        const side = toward === 1 ? b.x0 : b.x1
+        for (const center of m.points(count, side + toward * (SHELF_PIN.length / 2 - SHELF_PIN.out))) {
           center[1] = a.y0 - SHELF_PIN.diameter / 2
           parts.push({ kind: 'shelf-pin', owner: u.b, center, axis: face, length: SHELF_PIN.length, diameter: SHELF_PIN.diameter })
+          // The row the shelf can move along (system 32, valores-de-referencia.md): what tells a movable shelf from a fixed one.
+          for (let step = -PIN_ROW.each; step <= PIN_ROW.each; step++) {
+            const y = center[1] + step * PIN_ROW.pitch
+            if (!step || y < b.y0 + PIN_ROW.margin || y > b.y1 - PIN_ROW.margin) continue
+            parts.push({ kind: 'hole', owner: u.b, center: [side, y, center[2]], axis: face, outward: back, diameter: SHELF_PIN.diameter, shows: true })
+          }
         }
       }
     }
