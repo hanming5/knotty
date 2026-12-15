@@ -34,7 +34,7 @@ import { CutList } from './CutList'
 import { Section } from './Section'
 import { formatPrice, parsePrice } from './price'
 import { cutSize, meters, percent, SheetDiagram } from './SheetDiagram'
-import { finishCounted, leftOut, sheetsHeading, totalCovers } from './totalSummary'
+import { costParts, finishCounted, HARDWARE, sheetsHeading, totalCovers } from './totalSummary'
 import { reviewNotes } from '../takeaway/reviewNotes'
 import { assemblyPhases } from '../takeaway/assemblyPhases'
 
@@ -348,7 +348,7 @@ export function Materials({ state, design, geo, catalog, instead, onRequest }: {
   const own = Object.keys(settings.prices).length
   const onlyPlywood = purchase.sheets.every((h) => h.material.grade === 'pine-plywood')
   const withFinish = finishCounted(purchase.finish?.lines.flatMap((l) => l.containers.map((c) => c.sku.price)) ?? [])
-  const unpriced = leftOut(purchase.cost.missingPrices)
+  const parts = costParts(purchase, sheetsHeading(onlyPlywood))
   const verdict = state.review?.signature === reviewSignature(state, effective) ? state.review : null
 
   const constructionProblems = manufacturingProblems(design, geo)
@@ -385,8 +385,20 @@ export function Materials({ state, design, geo, catalog, instead, onRequest }: {
         </div>
         {verdict && <p className="min-w-48 flex-1 border-l-[3px] border-graphite pl-6 text-lg text-graphite md:text-xl">{totalCovers({ sheets: totalSheets, onlyPlywood, withBanding: purchase.edgeBanding > 0, withFinish })}</p>}
       </div>
-      {unpriced && <p className="max-w-3xl text-base text-graphite md:text-lg">{unpriced}</p>}
-      <p className="text-base leading-relaxed text-graphite">Precios de referencia en MXN, no una cotización.</p>
+      {/* What the total adds up, open on the ticket: a part left without prices says so in its own row, never as $0. */}
+      <dl className="flex max-w-3xl flex-col divide-y divide-line border-y-2 border-graphite" aria-label="De qué se compone">
+        {parts.map((p) => (
+          <div key={p.label} className="flex flex-wrap items-baseline gap-x-3 py-2">
+            <dt className="flex-1 text-base">
+              {p.label}
+              {p.detail && <span className="ml-2 text-sm text-graphite-2">{p.detail}</span>}
+            </dt>
+            <dd className="numerals text-base font-medium">{p.cost === null ? 'Sin precio' : `~${formatPrice(p.cost)}`}</dd>
+            {p.missing.length > 0 && <dd className="basis-full text-sm text-graphite-2">{`${p.cost === null ? '' : `No incluye ${p.missing.join(', ')}. `}Pon el precio de tu tienda en «${p.priced}».`}</dd>}
+          </div>
+        ))}
+      </dl>
+      <p className="text-base leading-relaxed text-graphite">Precios de referencia en MXN, no una cotización. El triplay se compra por hoja entera: si tu cambio cabe en las mismas hojas, el costo casi no se mueve.</p>
     </section>
   )
 
@@ -497,7 +509,7 @@ export function Materials({ state, design, geo, catalog, instead, onRequest }: {
         </div>
         </Section>
 
-      <Section minor title="Herrajes y consumibles">
+      <Section minor title={HARDWARE}>
         <ul className="flex max-w-3xl flex-col divide-y divide-line border-y-2 border-graphite">
           {purchase.hardware.map((r) => (
             <li key={r.hardware.id} className="flex items-center gap-3 py-3">

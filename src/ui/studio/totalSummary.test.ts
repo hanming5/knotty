@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { finishCounted, leftOut, totalCovers } from './totalSummary'
+import { costParts, finishCounted, totalCovers } from './totalSummary'
+import { analyze } from '../../domain/checks/analysis'
+import { estimatePurchase } from '../../domain/estimate/purchase'
+import { exampleBookcase } from '../../domain/furniture/fixtures/bookcase'
+import { testCatalog } from '../../domain/furniture/fixtures/catalog.test-util'
 
 describe('finishCounted', () => {
   it('counts a finish whose containers all have a price', () => {
@@ -36,14 +40,22 @@ describe('totalCovers', () => {
   })
 })
 
-describe('leftOut', () => {
-  it('names what has no price', () => {
-    expect(leftOut(['Barniz de poliuretano Polyform 3000 1 L', 'Tornillo para madera de 19 mm (#8 × ¾")'])).toBe(
-      'Sin contar lo que no tiene precio: Barniz de poliuretano Polyform 3000 1 L, Tornillo para madera de 19 mm (#8 × ¾").',
-    )
+describe('costParts', () => {
+  const geo = analyze(exampleBookcase, testCatalog).geo!
+
+  it('splits the total into the parts it adds up, which sum to it', () => {
+    const purchase = estimatePurchase(exampleBookcase, geo, testCatalog)
+    const parts = costParts(purchase, 'Hojas de triplay')
+    expect(parts[0].label).toBe('Hojas de triplay')
+    expect(parts.reduce((s, p) => s + (p.cost ?? 0), 0)).toBeCloseTo(purchase.cost.total, 0)
   })
 
-  it('says nothing when every price is known', () => {
-    expect(leftOut([])).toBeNull()
+  it('says a part has no price instead of counting it as nothing, and what its finish buys', () => {
+    const oiled = { ...exampleBookcase, finish: 'danish-oil' as const }
+    const unpriced = { ...testCatalog, finishes: testCatalog.finishes.map((f) => ({ ...f, price: null })) }
+    const finish = costParts(estimatePurchase(oiled, geo, unpriced), 'Hojas de triplay').find((p) => p.label === 'Acabado')!
+    expect(finish.cost).toBeNull()
+    expect(finish.missing.length).toBeGreaterThan(0)
+    expect(finish.detail).toMatch(/^\d+ botes? de [\d.]+ L.* · sin lija ni brochas$/)
   })
 })

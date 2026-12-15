@@ -125,7 +125,7 @@ describe('Materials next step', () => {
 
   it('orders decisions and purchases before the final guide action', async () => {
     const markup = renderMaterials(await settled())
-    const order = ['Comprobaciones de Knotty', 'Herrajes y consumibles', 'Lista de corte<', 'Guía y lista para llevar', 'Ver guía de cortes'].map((text) => markup.indexOf(text))
+    const order = ['Comprobaciones de Knotty', 'Herrajes y consumibles<', 'Lista de corte<', 'Guía y lista para llevar', 'Ver guía de cortes'].map((text) => markup.indexOf(text))
     expect(order.every((at) => at >= 0)).toBe(true)
     expect(order).toEqual([...order].sort((a, b) => a - b))
   })
