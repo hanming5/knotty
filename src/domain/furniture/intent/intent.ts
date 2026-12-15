@@ -7,7 +7,10 @@ import type { PlanCell, PlanColumn } from '../modules/cabinet'
 // The chat requests Knotty understands by itself, without the expert: one clear change to the plan or a few joined ones, or a question its own numbers answer.
 // Anything else is null and goes to the expert: a wrong guess costs more than a call, so only whole requests that read one way are taken.
 
-export type Topic = 'sheets' | 'cost' | 'measures'
+export type Topic = 'sheets' | 'cost' | 'measures' | 'edges'
+
+const EDGE_WORD = String.raw`\b(?:cantos?|orillas?|bordes?|aristas?)\b`
+const PROFILE_WORD = String.raw`\b(?:redonde\w*|bisel\w*|perfil\w*|mata\w*)`
 
 export type Intent =
   /** A question the design's own numbers answer: nothing changes. */
@@ -44,6 +47,8 @@ const QUESTIONS: [Topic, RegExp][] = [
   ['sheets', /^(?:cuant[oa]s (?:hojas|laminas|triplays)|cuanto triplay)(?: de triplay)?(?: (?:necesito|ocupo|lleva|son|se necesitan|se ocupan|voy a necesitar|hay que comprar|tengo que comprar|compro|necesita|ocupa))?(?: en total)?$/],
   ['cost', /^(?:(?:en )?cuanto (?:cuesta|costaria|sale|saldria|me cuesta|me sale|me saldria|me va a costar|va a costar)|que precio tiene|cual es el (?:precio|costo)|que costo tiene)(?: (?:hacerlo|hacerla|armarlo|armarla|el mueble|todo|en total|aproximadamente|mas o menos|asi como esta))?$/],
   ['measures', /^(?:cuanto mide|que medidas tiene|cuales son (?:las|sus) medidas|que tamano tiene|de que tamano es|de que medidas? es)(?: (?:el mueble|en total))?$/],
+  // Edge profiles are chosen on the piece, not in the plan: any request for one is answered with where they live.
+  ['edges', new RegExp(String.raw`\bchafl\w*|${PROFILE_WORD}.*${EDGE_WORD}|${EDGE_WORD}.*\b(?:redondead\w*|achaflanad\w*|biselad\w*|perfilad\w*)`)],
 ]
 
 const NUMBER_WORDS: Record<string, number> = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 }

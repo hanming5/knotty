@@ -144,6 +144,7 @@ export function OutsideList({ state, geo, strip = false }: { state: DesignState;
         state={state}
         plan={plan}
         side="outside"
+        geo={geo}
         first={2}
         kindStep={
           <>
@@ -157,7 +158,7 @@ export function OutsideList({ state, geo, strip = false }: { state: DesignState;
     <div className="flex flex-col">
       <KindPicker state={state} open={kindOpen && !part} onToggle={toggleKind} />
       {plan ? (
-        <PartsList state={state} plan={plan} side="outside" first={2} />
+        <PartsList state={state} plan={plan} side="outside" geo={geo} first={2} />
       ) : hasPlan ? (
         <PlanSheet state={state} />
       ) : (

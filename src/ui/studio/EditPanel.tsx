@@ -93,7 +93,7 @@ export function EditPanel({ state, side, plan, applied, geo, pieceSheet, exitInP
     if (side === 'inside' && cell && plan?.kind === 'cabinet' && geo) return <CellSheet plan={plan as CabinetPlan} path={cell} geo={geo} />
     // An open part shows inside its step in the list (UI-92), so the list stays visible.
     if (side === 'outside') return <OutsideList state={state} geo={geo} strip={strip} />
-    return plan ? <PartsList state={state} plan={plan} side="inside" /> : null
+    return plan ? <PartsList state={state} plan={plan} side="inside" geo={geo} /> : null
   })()
 
   return (

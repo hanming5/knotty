@@ -119,7 +119,8 @@ function AlertNote({ children }: { children: string }) {
   )
 }
 
-export function EdgesSection({ design, geo, piece, editable }: { design: Design; geo: Geometry; piece: Piece; editable: boolean }) {
+/** `title`: in a part's step, it names the touched piece so it is not read as the whole part's. */
+export function EdgesSection({ design, geo, piece, editable, title = 'Cantos' }: { design: Design; geo: Geometry; piece: Piece; editable: boolean; title?: string }) {
   const level = useStore((s) => s.catalogSettings.toolLevel)
   const choose = useStore((s) => s.chooseEdgeProfiles)
   const help = useHelp<EdgeProfileId>()
@@ -149,7 +150,7 @@ export function EdgesSection({ design, geo, piece, editable }: { design: Design;
     <section className="flex flex-col gap-3 border-t border-line pt-1">
       <Title className="text-lg">
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={body} className="-mx-1 flex min-h-11 w-full items-center gap-2 px-1 text-left">
-          <span>Cantos</span>
+          <span>{title}</span>
           <span className="flex-1 truncate text-right font-sans text-xs font-normal tracking-normal text-graphite-2">{summary}</span>
           {open ? <CaretUp className="text-graphite-2" /> : <CaretDown className="text-graphite-2" />}
         </button>

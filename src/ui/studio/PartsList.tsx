@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { currentPlan } from '../../application/useCases'
 import { moduleOf, type FurniturePlan } from '../../domain/furniture/modules/plan'
 import type { PartSpec } from '../../domain/furniture/modules/parts'
+import type { Geometry } from '../../domain/design/resolve'
 import { FINISHES, finishOf } from '../../domain/materials/finishes'
 import { currentDesign, type DesignState } from '../../domain/session/state'
 import { Button } from '../system/components'
@@ -18,7 +19,8 @@ import { StepRow } from './StepRow'
 // The parts of one side of the furniture being edited (UI-39, UI-74), as numbered steps (UI-92): each says how it is now, and the open one shows its sheet in place, the same one touching it on the furniture opens.
 
 /** `kindStep`: the steps are on the strip (UI-93), so the panel shows only the open one, and this while no part is open. */
-export function PartsList({ state, plan, side, first = 1, kindStep }: { state: DesignState; plan: FurniturePlan; side: PartSpec<FurniturePlan>['side']; first?: number; kindStep?: ReactNode }) {
+/** `geo`: the current design's, so a touched piece's edges can be chosen in its part's step. */
+export function PartsList({ state, plan, side, geo = null, first = 1, kindStep }: { state: DesignState; plan: FurniturePlan; side: PartSpec<FurniturePlan>['side']; geo?: Geometry | null; first?: number; kindStep?: ReactNode }) {
   const selectPart = useStore((s) => s.selectPart)
   const editPlan = useStore((s) => s.editPlan)
   const draft = useStore(draftOf)
@@ -51,7 +53,7 @@ export function PartsList({ state, plan, side, first = 1, kindStep }: { state: D
   const steps = sideSteps(plan, side, finish, active?.id ?? null, first)
   const openStep = steps.find((s) => s.active)
   const group = kindStep !== undefined ? (
-    openStep && active ? <PartSheet key={openStep.id} inline state={state} plan={plan} design={currentDesign(state)} part={active} number={openStep.number} /> : kindStep
+    openStep && active ? <PartSheet key={openStep.id} inline state={state} plan={plan} design={currentDesign(state)} geo={geo} part={active} number={openStep.number} /> : kindStep
   ) : (
     <section className="flex flex-col" aria-label="Pasos">
       <ol className="flex flex-col">
@@ -60,7 +62,7 @@ export function PartsList({ state, plan, side, first = 1, kindStep }: { state: D
           return (
             <li key={step.id} className="border-b border-line">
               <StepRow ref={step.active ? opened : undefined} number={step.number} name={step.name} summary={step.summary} active={step.active} onToggle={() => (step.active ? selectPart(null) : open(spec))} />
-              {step.active && active && <PartSheet inline state={state} plan={plan} design={currentDesign(state)} part={active} />}
+              {step.active && active && <PartSheet inline state={state} plan={plan} design={currentDesign(state)} geo={geo} part={active} />}
             </li>
           )
         })}

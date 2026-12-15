@@ -4,6 +4,7 @@ import type { Catalog } from '../../materials/catalog'
 import { estimatePurchase } from '../../estimate/purchase'
 import { cm } from '../modules/common'
 import { moduleOf, type FurniturePlan } from '../modules/plan'
+import { EDGE_PROFILE_IDS, EDGE_PROFILES } from '../../materials/edgeProfiles'
 import type { Topic } from './intent'
 
 // The answers to the questions Knotty reads alone, from the same numbers the Materiales tab shows.
@@ -14,6 +15,10 @@ const joined = (parts: string[]) => (parts.length > 1 ? `${parts.slice(0, -1).jo
 
 /** The answer in Spanish, or null when the design cannot be measured (the expert answers then). */
 export function answerQuestion(topic: Topic, design: Design, catalog: Catalog, plan: FurniturePlan | null): string | null {
+  if (topic === 'edges') {
+    const profiles = EDGE_PROFILE_IDS.map((id) => EDGE_PROFILES[id].name.toLowerCase())
+    return `El perfil de los cantos se elige pieza por pieza y cambia al instante: toca la pieza en el 3D y abre «Cantos». Ahí marcas qué orillas y eliges entre ${profiles.slice(0, -1).join(', ')} o ${profiles.at(-1)}.`
+  }
   if (topic === 'measures') {
     const { width, height, depth } = design.dimensions
     const note = plan ? moduleOf(plan).measuresNote(plan, design.dimensions) : null

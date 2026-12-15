@@ -9,7 +9,9 @@ import { DEFAULT_FINGERS, FINGERS_RANGE } from '../../domain/furniture/modules/f
 import { partName, type PartSpec } from '../../domain/furniture/modules/parts'
 import { moduleOf, type FurniturePlan } from '../../domain/furniture/modules/plan'
 import { Button } from '../system/components'
-import { useStore } from '../store'
+import { draftOf, useStore } from '../store'
+import type { Geometry } from '../../domain/design/resolve'
+import { EdgesSection } from './Edges'
 import { JointsSection } from './Joints'
 import { PlanFields } from './PlanFields'
 import { OPTION_DIAGRAMS } from './OptionDiagrams'
@@ -62,9 +64,10 @@ function TopChoices({ plan }: { plan: CabinetPlan }) {
 }
 
 /** `number`: the sheet is the open step of the strip (UI-93), titled as the strip names it. */
-export function PartSheet({ state, plan, design, part, inline = false, number }: { state: DesignState; plan: FurniturePlan; design: Design; part: { id: string; piece: string | null }; inline?: boolean; number?: number }) {
+export function PartSheet({ state, plan, design, geo, part, inline = false, number }: { state: DesignState; plan: FurniturePlan; design: Design; geo?: Geometry | null; part: { id: string; piece: string | null }; inline?: boolean; number?: number }) {
   const editPlan = useStore((s) => s.editPlan)
   const select = useStore((s) => s.select)
+  const draft = useStore(draftOf)
   const module = moduleOf(plan)
   const spec = (module.parts.list as PartSpec<FurniturePlan>[]).find((p) => p.id === part.id)
   if (!spec) return null
@@ -98,6 +101,8 @@ export function PartSheet({ state, plan, design, part, inline = false, number }:
           )}
         </div>
         )}
+        {/* Edge profiles belong to one piece and change at once: the touched piece offers them in its part's step, not only behind «Esta pieza». */}
+        {piece && geo?.boxes.has(piece.id) && <EdgesSection key={piece.id} design={design} geo={geo} piece={piece} editable={!draft && !state.proposal} title="Cantos de esta pieza" />}
         {cabinetTop && <TopChoices plan={plan as CabinetPlan} />}
         <PlanFields module={{ ...module, fields } as typeof module} plan={plan} onChange={editPlan} />
         {part.id === 'wood' && <FinishSection state={state} />}

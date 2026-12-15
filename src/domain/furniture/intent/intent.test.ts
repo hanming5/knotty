@@ -229,6 +229,11 @@ describe('parseIntent', () => {
     ['oye ¿y qué precio tiene?', 'cost'],
     ['cuánto sale así como está', 'cost'],
     ['de qué medida es', 'measures'],
+    ['redondea el canto de enfrente de la cubierta 3 mm', 'edges'],
+    ['¿se pueden redondear las orillas?', 'edges'],
+    ['quiero los cantos redondeados', 'edges'],
+    ['ponle chaflán a la tapa', 'edges'],
+    ['mátale las aristas', 'edges'],
   ]
   it.each(questions)('«%s» is a question about %s, with or without a plan', (request, topic) => {
     expect(read(request, 'bookcase')).toEqual({ kind: 'question', topic })
@@ -486,5 +491,10 @@ describe('answerQuestion', () => {
   it('says the measures, or the module note when they come from the plan', () => {
     expect(answerQuestion('measures', design, testCatalog, plans.bookcase)).toBe('Mide 550 × 300 × 1800 mm (ancho, fondo, alto): 55 cm de ancho, 30 cm de fondo y 180 cm de alto.')
     expect(answerQuestion('measures', buildPlan(plans.bed, testCatalog).design, testCatalog, plans.bed)).toMatch(/^Las medidas salen del colchón individual/)
+  })
+  it('says where edge profiles are chosen, since no plan field holds them', () => {
+    expect(answerQuestion('edges', design, testCatalog, plans.bookcase)).toBe(
+      'El perfil de los cantos se elige pieza por pieza y cambia al instante: toca la pieza en el 3D y abre «Cantos». Ahí marcas qué orillas y eliges entre matar arista a mano, redondeo 3 mm, redondeo 6 mm o chaflán.',
+    )
   })
 })

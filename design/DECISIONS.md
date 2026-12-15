@@ -31,6 +31,8 @@ The [Studio layout](../src/ui/studio/Studio.tsx) makes two separate decisions. T
 
 Every cabinet opening selectable on the drawing must also be selectable from the panel by keyboard, including after a split. See [UI-96](decisions-history.md#ui-96).
 
+A piece touched on the furniture offers its own edge profiles in its part's step, under «Tocaste …». See [UI-97](decisions-history.md#ui-97).
+
 Keep the active step when the layout changes. Leaving with a draft offers apply, discard or keep editing in the [edit panel](../src/ui/studio/EditPanel.tsx). See [UI-76](decisions-history.md#ui-76), [UI-92](decisions-history.md#ui-92) and [UI-95](decisions-history.md#ui-95).
 
 ## Materials
