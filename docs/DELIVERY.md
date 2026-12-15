@@ -6,23 +6,23 @@ How a change gets from an idea to a merged PR, and where each record lives. This
 
 | What | Where |
 |---|---|
-| Planned work and its state | The private GitHub Project #12 (owner `rodacato`) |
+| Planned work and its state | The private unpivotal project «Knotty», linked to this repository |
 | Decisions, invariants and open questions | [docs/PROPUESTA.md](PROPUESTA.md), as `D<n>` entries (in Spanish) |
 | Design findings | [Decision history](../design/decisions-history.md) for numbered findings and [screen rules](../design/DECISIONS.md) for current behavior |
 | The diary of a delivery | Its PR body |
 
-Markdown never tracks the state of work: no TODO lists, no «pending» sections. That is the board's job.
+Markdown never tracks the state of work: no TODO lists, no «pending» sections. That is the board's job. GitHub Project #12 was the board until 2026-12-15 and is no longer updated.
 
 ## The board
 
 | Field | Values |
 |---|---|
-| Status | `Draft` → `Researching` → `Ready` → `In progress` → `Blocked` → `Done` |
-| Kind | `Feature`, `Bug`, `Debt`, `Decision` |
-| Priority | `P1`, `P2`, `P3` |
-| Area | `design`, `materials`, `checks`, `furniture`, `editing`, `session` (the groups of `src/domain/`), `expert`, `ui`, `docs`, `cross-cutting` |
+| List | `Icebox` (an idea with no place in the plan) · `Backlog` (planned, in order) · `Current` (this week) |
+| Type | `feature` (value for the person; needs points to leave the Icebox) · `bug` · `chore` (work nobody sees, with no review) |
+| Points | `0`, `1`, `2`, `3`, `5`, `8`, features only |
+| State | `unstarted` → `started` → `finished` → `delivered` → `accepted` or `rejected` |
 
-A card is born as a **draft**: on the board only, with no number and nothing public. A draft is moved to `Done` by hand; nothing closes it.
+The order of the Backlog is the priority. A story is private: it has a number on the board, and nothing about it is public until a PR names it.
 
 ## Two lanes to a PR
 
@@ -30,25 +30,27 @@ A card is born as a **draft**: on the board only, with no number and nothing pub
 
 Features, ideas, and debt someone decided to pay.
 
-1. A draft card, `Status: Draft`, with its Kind, Priority and Area.
-2. `Researching` if the problem is still open; `Ready` when what to do is known.
-3. When work starts, **convert the card to an issue** («Convert to issue» on the card) and move it to `In progress`. Never open a fresh issue for it: that leaves a duplicate.
-4. The PR says `Closes #<n>`; merging it closes the issue and the card goes to `Done`.
+1. A story in the Icebox, or in the Backlog when it is planned. Search the board first: one story per problem.
+2. When work starts, **start** the story. Decisions, findings and changes of course go in its notes, not in every step.
+3. The PR names the story as `unpivotal story <n>`, never `#<n>`: on GitHub, `#<n>` links an issue or PR of this repository.
+4. When the PR merges, add a note with what changed and how it was verified, **finish** the story and **deliver** it (a chore is only finished). Only the owner accepts or rejects.
 5. If the work decides something new, the decision lands in the same PR (see below).
+
+An issue someone opens on GitHub is answered there. If it turns into planned work, it gets a story that names the issue, and the PR says `Closes #<n>` for that issue.
 
 ### Maintenance
 
-A fix, chore, docs, CI change or dependency bump found while working can go straight to a PR, with no card and no issue. The PR body is the record: what changed, why, and how it was verified. Say there is no issue to close, as #413 did.
+A fix, chore, docs, CI change or dependency bump found while working can go straight to a PR, with no story and no issue. The PR body is the record: what changed, why, and how it was verified. Say there is nothing to close, as #413 did.
 
-A maintenance PR that changes behaviour the person would notice was planned work: it gets a card, and goes through the first lane.
+A maintenance PR that changes behaviour the person would notice was planned work: it gets a story, and goes through the first lane.
 
 ### Security
 
-A security item stays a draft card and is **never converted to an issue**: an issue would publish the weakness. Reports come through private vulnerability reporting ([SECURITY.md](../SECURITY.md)).
+A security item is a story on the board and **never becomes a GitHub issue**: an issue would publish the weakness. Reports come through private vulnerability reporting ([SECURITY.md](../SECURITY.md)).
 
 ## The PR body
 
-In English, like the title (D33). It says what changed and why, in prose or under `## Why` / `## What`, and **how it was verified**, by the levels in [CONTRIBUTING.md](../CONTRIBUTING.md) (`npm run lint`, `npm run typecheck` and `npm test` always). A planned PR carries `Closes #<n>`; one that carries a decision or a design finding names it (`D78`, `UI-91`).
+In English, like the title (D33). It says what changed and why, in prose or under `## Why` / `## What`, and **how it was verified**, by the levels in [CONTRIBUTING.md](../CONTRIBUTING.md) (`npm run lint`, `npm run typecheck` and `npm test` always). A planned PR names its story (`unpivotal story <n>`) and carries `Closes #<n>` only for a GitHub issue it resolves; one that carries a decision or a design finding names it (`D78`, `UI-91`).
 
 ## Decisions: `D<n>` in PROPUESTA.md
 

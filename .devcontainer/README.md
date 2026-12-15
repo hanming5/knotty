@@ -74,9 +74,6 @@ This repo has no deploy tooling: GitHub Actions builds and publishes it to GitHu
   configuration.
 - **The same applies to `.env`.** The repo folder is mounted, so any key you put in `.env` for
   `npm run compare` is readable by every process in the container.
-- **GitHub Projects owned by a user account are out of reach for fine-grained tokens.** If you
-  work a board from here, use a separate classic token with only `project`, `read:org` and
-  `read:discussion` for it, never a wider one.
 - **On Windows**, `initializeCommand` runs under `cmd.exe`. With Git for Windows' `sh` on the
   `PATH` it behaves as above; without it the command falls through, no `.host.env` is written,
   and the `GITHUB_*` values have to go in `local.env`. Untested on Windows. Under WSL it is Linux.
