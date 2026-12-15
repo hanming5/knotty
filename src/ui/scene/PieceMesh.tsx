@@ -13,19 +13,11 @@ import { holeOutline, outline } from '../../domain/design/slants'
 import { slantGeometry } from './slantGeometry'
 import { FINISH_LOOK, NATURAL_PINE, type FinishId } from '../../domain/materials/finishes'
 import { profiledGeometry, type EdgeShape } from './edgeGeometry'
-import { texture, type TextureKind } from './textures'
+import { texture } from './textures'
+import { FACES, faceKinds } from './faceKinds'
 import type { Turn } from './open'
 
 const MM = 0.001
-/** (u, v) axes of each BoxGeometry face, in the order of its materials: +x, −x, +y, −y, +z, −z. */
-const FACES: { normal: Axis; u: Axis; v: Axis }[] = [
-  { normal: 'x', u: 'z', v: 'y' },
-  { normal: 'x', u: 'z', v: 'y' },
-  { normal: 'y', u: 'x', v: 'z' },
-  { normal: 'y', u: 'x', v: 'z' },
-  { normal: 'z', u: 'x', v: 'y' },
-  { normal: 'z', u: 'x', v: 'y' },
-]
 const GRAIN_SIZE = 0.45
 const FALL = 0.35
 
@@ -41,11 +33,11 @@ function faceTextures(p: Piece, box: Box, tone: BoardTone, plies: number): Textu
   const [a, b] = (['x', 'y', 'z'] as Axis[]).filter((e) => e !== p.normal)
   const length = m[a] >= m[b] ? a : b
   const grainAlong = p.grain === 'width' ? (length === a ? b : a) : length
-  return FACES.map((face) => {
-    const isFace = face.normal === p.normal
-    const kind: TextureKind = isFace ? (grainAlong === face.u ? 'grain-u' : 'grain-v') : p.normal === face.u ? 'plies-u' : 'plies-v'
+  const kinds = faceKinds(p, grainAlong)
+  return FACES.map((face, i) => {
+    const { kind, banded } = kinds[i]
     const t = texture(kind, tone, plies).clone()
-    if (isFace) t.repeat.set((m[face.u] * MM) / GRAIN_SIZE, (m[face.v] * MM) / GRAIN_SIZE)
+    if (face.normal === p.normal || banded) t.repeat.set((m[face.u] * MM) / GRAIN_SIZE, (m[face.v] * MM) / GRAIN_SIZE)
     else t.repeat.set(p.normal === face.u ? 1 : (m[face.u] * MM) / GRAIN_SIZE, p.normal === face.v ? 1 : (m[face.v] * MM) / GRAIN_SIZE)
     t.offset.set((box.x0 + box.z0) * 0.00037, (box.y0 + box.x0) * 0.00053)
     t.needsUpdate = true
