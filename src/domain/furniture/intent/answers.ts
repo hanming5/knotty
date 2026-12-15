@@ -17,7 +17,7 @@ const joined = (parts: string[]) => (parts.length > 1 ? `${parts.slice(0, -1).jo
 export function answerQuestion(topic: Topic, design: Design, catalog: Catalog, plan: FurniturePlan | null): string | null {
   if (topic === 'edges') {
     const profiles = EDGE_PROFILE_IDS.map((id) => EDGE_PROFILES[id].name.toLowerCase())
-    return `El perfil de los cantos se elige pieza por pieza y cambia al instante: toca la pieza en el 3D y abre «Cantos». Ahí marcas qué orillas y eliges entre ${profiles.slice(0, -1).join(', ')} o ${profiles.at(-1)}.`
+    return `El perfil de los cantos se elige pieza por pieza y cambia al instante: toca la pieza en el 3D y abre «Perfil de los cantos». Ahí marcas qué orillas y eliges entre ${profiles.slice(0, -1).join(', ')} o ${profiles.at(-1)}.`
   }
   if (topic === 'measures') {
     const { width, height, depth } = design.dimensions

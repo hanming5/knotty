@@ -180,15 +180,17 @@ export const CABINET_LABELS = {
     top: { label: 'Techo', options: { between: 'Entre laterales', over: 'Cubierta encima', fingers: 'Cubierta con dedos' } },
     back: { label: 'Trasera', options: { nailed: 'Clavada', none: 'Sin trasera' } },
     shelves: {
-      label: 'Repisas',
+      label: 'Tipo de repisa',
       options: { movable: 'Móviles', fixed: 'Fijas' },
+      // The chat still reads «repisas fijas», which the label no longer spells.
+      phrases: { movable: 'repisas móviles', fixed: 'repisas fijas' },
       hints: { movable: 'Descansan sobre soportes, unos pernitos metidos en agujeros de 5 mm de los laterales: se quitan y se ponen.', fixed: 'Van unidas a los laterales y ya no se mueven: le dan firmeza al mueble.' },
     },
     fronts: { label: 'Frentes', options: { flat: 'Lisos', grooved: 'Ranurados' } },
     hinges: { label: 'Bisagras', options: { outside: 'Afuera', inside: 'Adentro', left: 'Izquierda', right: 'Derecha' } },
     pulls: { label: 'Jaladeras', options: { none: 'Ninguna', notch: 'Muesca', handle: 'Jaladera' } },
     drawerCorners: { label: 'Esquinas del cajón', options: { screwed: 'Atornilladas', fingers: 'De dedos' } },
-  } satisfies { [K in keyof CabinetConstruction]-?: { label: string; options: Record<NonNullable<CabinetConstruction[K]>, string>; hints?: Record<NonNullable<CabinetConstruction[K]>, string> } },
+  } satisfies { [K in keyof CabinetConstruction]-?: { label: string; options: Record<NonNullable<CabinetConstruction[K]>, string>; hints?: Record<NonNullable<CabinetConstruction[K]>, string>; phrases?: Record<NonNullable<CabinetConstruction[K]>, string> } },
 }
 
 /** Fractions as given may not add up to 1; they are scaled so they do. */

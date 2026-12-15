@@ -28,6 +28,7 @@ const constructionFields = (Object.keys(CABINET_LABELS.construction) as (keyof C
     label: CABINET_LABELS.construction[key].label,
     options: optionsOf(CABINET_LABELS.construction[key].options),
     hints: (CABINET_LABELS.construction[key] as { hints?: Record<string, string> }).hints,
+    phrases: (CABINET_LABELS.construction[key] as { phrases?: Record<string, string> }).phrases,
     get: (p) => shown(p, key),
     set: (p, value) => ({ ...p, construction: { ...p.construction, [key]: value } }),
     // Nothing to open, nothing to choose.

@@ -55,7 +55,8 @@ const VIEWS: { id: View; name: string }[] = [
 const MODES: { id: SceneMode; name: string; Icon: Icon }[] = [
   { id: 'closed', name: 'Cerrado', Icon: Cube },
   { id: 'open', name: 'Abierto', Icon: DoorOpen },
-  { id: 'exploded', name: 'Armado', Icon: ArrowsOut },
+  // Not «Armado»: that is the assembly step (how the furniture is put together).
+  { id: 'exploded', name: 'Despiezado', Icon: ArrowsOut },
 ]
 
 function useMedia(query: string) {

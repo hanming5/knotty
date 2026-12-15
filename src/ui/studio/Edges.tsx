@@ -120,7 +120,7 @@ function AlertNote({ children }: { children: string }) {
 }
 
 /** `title`: in a part's step, it names the touched piece so it is not read as the whole part's. */
-export function EdgesSection({ design, geo, piece, editable, title = 'Cantos' }: { design: Design; geo: Geometry; piece: Piece; editable: boolean; title?: string }) {
+export function EdgesSection({ design, geo, piece, editable, title = 'Perfil de los cantos' }: { design: Design; geo: Geometry; piece: Piece; editable: boolean; title?: string }) {
   const level = useStore((s) => s.catalogSettings.toolLevel)
   const choose = useStore((s) => s.chooseEdgeProfiles)
   const help = useHelp<EdgeProfileId>()

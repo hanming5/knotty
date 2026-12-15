@@ -494,7 +494,7 @@ describe('answerQuestion', () => {
   })
   it('says where edge profiles are chosen, since no plan field holds them', () => {
     expect(answerQuestion('edges', design, testCatalog, plans.bookcase)).toBe(
-      'El perfil de los cantos se elige pieza por pieza y cambia al instante: toca la pieza en el 3D y abre «Cantos». Ahí marcas qué orillas y eliges entre matar arista a mano, redondeo 3 mm, redondeo 6 mm o chaflán.',
+      'El perfil de los cantos se elige pieza por pieza y cambia al instante: toca la pieza en el 3D y abre «Perfil de los cantos». Ahí marcas qué orillas y eliges entre matar arista a mano, redondeo 3 mm, redondeo 6 mm o chaflán.',
     )
   })
 })

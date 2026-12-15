@@ -102,7 +102,7 @@ export function PartSheet({ state, plan, design, geo, part, inline = false, numb
         </div>
         )}
         {/* Edge profiles belong to one piece and change at once: the touched piece offers them in its part's step, not only behind «Esta pieza». */}
-        {piece && geo?.boxes.has(piece.id) && <EdgesSection key={piece.id} design={design} geo={geo} piece={piece} editable={!draft && !state.proposal} title="Cantos de esta pieza" />}
+        {piece && geo?.boxes.has(piece.id) && <EdgesSection key={piece.id} design={design} geo={geo} piece={piece} editable={!draft && !state.proposal} title="Perfil de los cantos de esta pieza" />}
         {cabinetTop && <TopChoices plan={plan as CabinetPlan} />}
         <PlanFields module={{ ...module, fields } as typeof module} plan={plan} onChange={editPlan} />
         {part.id === 'wood' && <FinishSection state={state} />}
