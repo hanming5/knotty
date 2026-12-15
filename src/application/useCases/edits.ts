@@ -46,7 +46,7 @@ const isSheet = (value: unknown): value is { length: number; width: number } => 
 
 /** Changes the person makes by hand, with no expert: each one a version if the design holds. */
 export function createEdits(kit: Kit) {
-  const { catalog, save, addVersion, noted } = kit
+  const { catalog, save, keepPersonal, addVersion, noted } = kit
 
   /** The person confirms by hand a piece the expert left as a sketch. */
   function confirmPiece(state: DesignState, id: string): DesignState {
@@ -66,7 +66,8 @@ export function createEdits(kit: Kit) {
     if (!parsed.success) return { ok: false, message: parsed.error.issues.find((i) => i.code === 'custom' || ((i.code === 'too_small' || i.code === 'too_big') && !i.message.startsWith('Too ')))?.message ?? 'Hay un valor que no tiene sentido en la ficha: revisa que las medidas y los altos sean mayores que cero.' }
     const current = currentPlan(state)
     const rebuilt = rebuildFromPlan(parsed.data, current.diverged ? [] : current.extras, catalog, state.requirements)
-    const design = byPerson(currentDesign(state), rebuilt.design)
+    // The preview is what applying would make, so it keeps the finish, profiles, wall and kind that the new version would.
+    const design = keepPersonal(currentDesign(state), byPerson(currentDesign(state), rebuilt.design))
     const analysis = analyze(design, catalog, state.requirements)
     if (!analysis.valid) {
       const tooBig = analysis.errors.every((e) => e.code === 'E_TOO_BIG_FOR_SHEET') ? sheetRefusal(design, analysis.errors, current.plan, parsed.data) : null

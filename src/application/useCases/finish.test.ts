@@ -49,6 +49,19 @@ describe('choosing the finish', () => {
     expect(currentDesign(taller.state).finish).toBe('paint')
   })
 
+  it('shows in a plan preview, as the version it would make, with the kind the plan does not know', () => {
+    const c = setup()
+    const built = c.applyPlan(c.fromExample(exampleBookcase), cabinet(900))
+    if (!built.ok) throw new Error(built.message)
+    const finished = c.chooseFinish(built.state, 'danish-oil')
+    const preview = c.previewPlan(finished, cabinet(1000))
+    if (!preview.ok) throw new Error(preview.message)
+    const applied = c.applyPlan(finished, cabinet(1000))
+    if (!applied.ok) throw new Error(applied.message)
+    expect(preview.design.finish).toBe('danish-oil')
+    expect({ kind: preview.design.kind, kindSource: preview.design.kindSource }).toEqual({ kind: currentDesign(applied.state).kind, kindSource: currentDesign(applied.state).kindSource })
+  })
+
   it('does not ask for a new purchase review, and the expert reads it in one line', () => {
     const c = setup()
     const initial = c.fromExample(exampleBookcase)

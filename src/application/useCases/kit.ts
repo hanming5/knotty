@@ -61,14 +61,8 @@ export function createKit(deps: Dependencies) {
     return state
   }
 
-  function addVersion(
-    state: DesignState,
-    design: Design,
-    /** `asItWas`: the design is a version that already was, so nothing of the current one is carried into it. */
-    data: { summary: string; reason: string; operations: Operation[]; origin: Origin | null; plan?: FurniturePlan | null; extras?: Operation[]; asItWas?: boolean; restores?: number },
-  ): DesignState {
-    const n = Math.max(...state.versions.map((v) => v.n)) + 1
-    const previous = currentDesign(state)
+  /** A rebuilt or rewritten design with what is the person's kept from the one before: a version and a plan preview carry the same. */
+  function keepPersonal(previous: Design, design: Design): Design {
     // The finish is the person's: a design rebuilt from the plan or written by the expert comes without it and keeps the current one.
     const finish = design.finish ?? previous.finish
     // So are the edge profiles, on the pieces that are still there.
@@ -77,7 +71,17 @@ export function createKit(deps: Dependencies) {
     const wall = design.wall ?? previous.wall
     const personal = { ...design, ...(finish && { finish }), ...(wall && { wall }), ...(edgeProfiles?.length && { edgeProfiles }) }
     // So is the kind, unless the new design says it with at least as much trust: a cabinet rebuilt from its plan does not know it is a bookcase.
-    const kept = data.asItWas ? design : withKind(personal, settleKind(knownKind(previous), knownKind(design)))
+    return withKind(personal, settleKind(knownKind(previous), knownKind(design)))
+  }
+
+  function addVersion(
+    state: DesignState,
+    design: Design,
+    /** `asItWas`: the design is a version that already was, so nothing of the current one is carried into it. */
+    data: { summary: string; reason: string; operations: Operation[]; origin: Origin | null; plan?: FurniturePlan | null; extras?: Operation[]; asItWas?: boolean; restores?: number },
+  ): DesignState {
+    const n = Math.max(...state.versions.map((v) => v.n)) + 1
+    const kept = data.asItWas ? design : keepPersonal(currentDesign(state), design)
     const versions = pruneVersions([
       ...state.versions,
       { n, design: kept, summary: data.summary, reason: data.reason, operations: data.operations.map(abbreviate), date: now(), origin: data.origin, decisions: state.decisions, plan: data.plan ?? null, extras: data.plan ? (data.extras ?? []) : [], restores: data.restores ?? null },
@@ -95,7 +99,7 @@ export function createKit(deps: Dependencies) {
 
   const promptCatalog = () => deps.promptCatalog?.() ?? catalog
   const toolLevel = () => deps.toolLevel?.() ?? DEFAULT_TOOL_LEVEL
-  return { llm: () => deps.llm(), catalog, promptCatalog, toolLevel, repository, now, newId, message, save, addVersion, noted, findingsOf }
+  return { llm: () => deps.llm(), catalog, promptCatalog, toolLevel, repository, now, newId, message, save, keepPersonal, addVersion, noted, findingsOf }
 }
 
 export type Kit = ReturnType<typeof createKit>

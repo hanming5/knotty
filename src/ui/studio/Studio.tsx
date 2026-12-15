@@ -292,8 +292,10 @@ function Header({ state, shown, pending, overlay, editing, onOpen, onLeave }: { 
   const goHome = useStore((s) => s.goHome)
   const { library } = useServices()
   const { plan, diverged } = currentPlan(state)
-  // The plan describes the current version; an older one or a proposal in view only has its measures.
-  const summary = plan && !diverged && shown === currentDesign(state) ? moduleOf(plan).summary(plan, shown.dimensions) : measuresSummary(shown.dimensions)
+  const draft = useStore(draftOf)
+  // The plan describes the current version, and a plan draft in view describes itself; an older one or a proposal only has its measures.
+  const described = shown === currentDesign(state) ? (plan && !diverged ? plan : null) : draft?.design === shown ? draft.plan : null
+  const summary = described ? moduleOf(described).summary(described, shown.dimensions) : measuresSummary(shown.dimensions)
   const active = activeLabel(useLLMConfig())
   const { available } = useExpertStatus()
   const openConnect = useStore((s) => s.openConnect)
