@@ -101,7 +101,8 @@ export function EditPanel({ state, side, plan, applied, geo, pieceSheet, exitInP
       <h2 className="sr-only">{TITLE[side]}</h2>
       {/* On the strip the open step is named in the panel and the way out is in the header; the trail only comes back for a piece. */}
       {(!strip || piece) && (
-        <div className="flex min-h-11 shrink-0 items-center gap-2 border-b-2 border-graphite pl-3 lg:pr-4">
+        // When the trail wraps on a phone, its last line keeps clear of the rule, so it never reads as the first row of the panel.
+        <div className="flex min-h-11 shrink-0 items-center gap-2 border-b-2 border-graphite pb-1.5 pl-3 lg:pr-4">
           <Breadcrumbs steps={steps} />
           {exitInPanel && (
             <Button variant="action" className="shrink-0 px-3 text-base" onClick={() => leave()}>
@@ -110,7 +111,8 @@ export function EditPanel({ state, side, plan, applied, geo, pieceSheet, exitInP
           )}
         </div>
       )}
-      <div className={`flex-1 overflow-y-auto ${asking ? 'min-h-0' : 'min-h-32'}`}>
+      {/* A heading brought into view stops below the rule, not half under it. */}
+      <div className={`flex-1 scroll-pt-3 overflow-y-auto ${asking ? 'min-h-0' : 'min-h-32'}`}>
         {cells.length > 0 && (
           <div className="border-b border-line px-4 py-3">
             <Select
