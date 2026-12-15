@@ -3,6 +3,8 @@ import type { Example, Base } from '../../domain/furniture/examples'
 import type { AxisFit, PlanSummary, SpaceFit } from '../../domain/furniture/quick'
 import type { QuickCountKind } from '../../domain/furniture/modules/module'
 import type { FurniturePlan } from '../../domain/furniture/modules/plan'
+import type { CabinetPlan } from '../../domain/furniture/modules/cabinet'
+import { doorLeavesAsked } from '../../domain/furniture/modules/cabinet/describe'
 import type { FinishId } from '../../domain/materials/finishes'
 
 export type SpaceAxis = keyof Dimensions
@@ -15,8 +17,15 @@ export const SPACE_AXES: readonly [SpaceAxis, string][] = [
 
 export const COUNT_LABELS: Record<QuickCountKind, { label: string; noun: string }> = {
   drawer: { label: 'Cajones', noun: 'cajones' },
-  door: { label: 'Puertas', noun: 'puertas' },
+  // A cell can take two leaves, so the counter adds or removes a cell with its doors, and says the doors apart.
+  door: { label: 'Huecos con puerta', noun: 'huecos con puerta' },
   open: { label: 'Nichos abiertos', noun: 'nichos abiertos' },
+}
+
+/** The doors that get cut and hung, under the counter of cells with doors; nothing when there are none. */
+export function doorsDetail(plan: CabinetPlan | null): string | undefined {
+  const leaves = plan ? doorLeavesAsked(plan) : 0
+  return leaves ? `${leaves} ${leaves === 1 ? 'puerta' : 'puertas'}` : undefined
 }
 
 /** Whole or decimal centimeters typed by the person, in mm; null when empty or not a positive number. */

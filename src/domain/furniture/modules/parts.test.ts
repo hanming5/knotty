@@ -4,7 +4,8 @@ import type { FieldSpec } from './fields'
 import type { FurnitureModule } from './module'
 import { partName } from './parts'
 import { benchCabinets, benchVariantsOf } from '../../../../bench/variants'
-import { FURNITURE_KINDS, MODULES, type FurniturePlan } from './plan'
+import { buildPlan, FURNITURE_KINDS, MODULES, type FurniturePlan } from './plan'
+import { testReferences } from '../fixtures/references.test-util'
 
 const keys = (fields: FieldSpec<FurniturePlan>[]): string[] =>
   fields.flatMap((f) => (f.type === 'section' || f.type === 'numbers' ? keys(f.fields as FieldSpec<FurniturePlan>[]) : 'key' in f ? [f.key] : []))
@@ -59,6 +60,16 @@ describe('how a part reads', () => {
     const one = { ...plan, columns: [{ width: 1, cells: [{ height: 1, content: 'door' as const, shelves: 0, doors: 1 }] }] }
     expect(doors.summary(one, '')).toBe('1 puerta sobrepuesta')
     expect(doors.summary({ ...one, columns: [...one.columns, ...one.columns] }, '')).toBe('2 puertas sobrepuestas')
+  })
+
+  it('counts the doors that are hung, and the cells when a cell has two (GN-COC-02)', () => {
+    const pantry = testReferences.latest('GN-COC-02')!
+    if (pantry.plan?.kind !== 'cabinet') throw new Error('GN-COC-02 is a cabinet')
+    const doors = MODULES.cabinet.parts.list.find((p) => p.id === 'doors')!
+    const built = buildPlan(pantry.plan, testCatalog).design
+    const hung = built.pieces.filter((p) => p.role === 'door').length
+    expect(hung).toBe(4)
+    expect(doors.summary(pantry.plan, '')).toMatch(new RegExp(`^${hung} puertas sobrepuestas en 2 huecos`))
   })
 })
 

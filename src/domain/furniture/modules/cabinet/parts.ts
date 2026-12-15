@@ -3,6 +3,7 @@ import { lower } from '../common'
 import { LEANING_LEG_STYLE_LABELS } from '../legs'
 import { counted, sizePart, woodPart, type Parts } from '../parts'
 import { CABINET_LABELS, choicesFor, frontedCells, leafCells, type CabinetPlan, type PlanCell } from './schema'
+import { doorLeavesAsked } from './describe'
 
 /** How many cells of one content choose something of their own, said after the part's summary. */
 function ownWay(plan: CabinetPlan, content: PlanCell['content']): string {
@@ -11,6 +12,12 @@ function ownWay(plan: CabinetPlan, content: PlanCell['content']): string {
 }
 
 const doorsOf = (plan: CabinetPlan) => frontedCells(plan).filter((c) => c.content === 'door').length
+/** The doors as they are cut and hung: a cell can take two leaves, so «2 puertas» in two cells of two is four. */
+function doorsLine(plan: CabinetPlan): string {
+  const [leaves, cells] = [doorLeavesAsked(plan), doorsOf(plan)]
+  const kind = agreeing(leaves, lower(words.doors.options[plan.construction.doors]))
+  return `${counted(leaves, 'puerta', 'puertas')} ${kind}${leaves === cells ? '' : ` en ${counted(cells, 'hueco', 'huecos')}`}`
+}
 const drawersOf = (plan: CabinetPlan) => leafCells(plan.columns).filter((c) => c.content === 'drawer').length
 const words = CABINET_LABELS.construction
 /** «Sobrepuestas» says many; one door is «sobrepuesta». */
@@ -46,7 +53,7 @@ export const CABINET_PARTS: Parts<CabinetPlan> = {
       side: 'outside',
       fields: ['construction.doors', 'construction.fronts', 'construction.hinges', 'construction.pulls'],
       joints: [],
-      summary: (p) => (doorsOf(p) ? `${counted(doorsOf(p), 'puerta', 'puertas')} ${agreeing(doorsOf(p), lower(words.doors.options[p.construction.doors]))}${p.construction.fronts === 'grooved' ? ', ranuradas' : ''}${ownWay(p, 'door')}` : 'Sin puertas: agrégalas en los huecos'),
+      summary: (p) => (doorsOf(p) ? `${doorsLine(p)}${p.construction.fronts === 'grooved' ? ', ranuradas' : ''}${ownWay(p, 'door')}` : 'Sin puertas: agrégalas en los huecos'),
     },
     {
       id: 'drawers',

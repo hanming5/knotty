@@ -1,9 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { testCatalog } from '../../domain/furniture/fixtures/catalog.test-util'
-import { exampleSideboard } from '../../domain/furniture/fixtures/references.test-util'
+import { exampleSideboard, testReferences } from '../../domain/furniture/fixtures/references.test-util'
 import { fitToSpace, summarizePlan } from '../../domain/furniture/quick'
 import type { Base } from '../../domain/furniture/examples'
-import { axisNote, blocking, chosenExample, costLine, isUnreadable, parseCm, sheetsLine, spaceOf, summaryLines } from './adjust'
+import { quickCounts } from '../../domain/furniture/modules/cabinetCounts'
+import { axisNote, blocking, chosenExample, costLine, doorsDetail, isUnreadable, parseCm, sheetsLine, spaceOf, summaryLines } from './adjust'
+
+describe('the door counter', () => {
+  it('counts cells with doors, and says the doors under it (GN-COC-02: two cells of two)', () => {
+    const plan = testReferences.latest('GN-COC-02')!.plan
+    if (plan?.kind !== 'cabinet') throw new Error('GN-COC-02 is a cabinet')
+    expect(quickCounts(plan).door).toBe(2)
+    expect(doorsDetail(plan)).toBe('4 puertas')
+    expect(doorsDetail(null)).toBeUndefined()
+  })
+})
 
 describe('parseCm', () => {
   it('reads whole and decimal centimeters as mm, with a comma or a point', () => {

@@ -18,7 +18,7 @@ import { useStore } from '../store'
 import { ErrorText } from '../system/Field'
 import { FinishSelect } from '../system/FinishSelect'
 import { Button } from '../system/components'
-import { axisNote, blocking, chosenExample, COUNT_LABELS, isUnreadable, SPACE_AXES, spaceOf, summaryLines, type SpaceAxis } from './adjust'
+import { axisNote, blocking, chosenExample, COUNT_LABELS, doorsDetail, isUnreadable, SPACE_AXES, spaceOf, summaryLines, type SpaceAxis } from './adjust'
 import { sizeLine } from './catalog'
 import { RoomLauncher } from '../room/RoomLauncher'
 import { baseSource } from '../room/sources'
@@ -29,12 +29,15 @@ const NO_GHOSTS: string[] = []
 const heading = 'border-b-2 border-graphite pb-1 font-display text-xl font-semibold uppercase md:text-2xl'
 const fieldLabel = 'font-display text-base font-semibold text-graphite uppercase'
 
-function Counter({ kind, value, min, max, onChange }: { kind: QuickCountKind; value: number; min: number; max: number; onChange: (next: number) => void }) {
+function Counter({ kind, value, detail, min, max, onChange }: { kind: QuickCountKind; value: number; detail?: string; min: number; max: number; onChange: (next: number) => void }) {
   const { label, noun } = COUNT_LABELS[kind]
   const step = 'grid size-11 place-items-center border-2 border-graphite bg-bone transition hover:bg-kraft active:scale-[0.96] disabled:pointer-events-none disabled:opacity-35'
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className={fieldLabel}>{label}</span>
+      <span className="flex flex-col">
+        <span className={fieldLabel}>{label}</span>
+        {detail && <span className="text-sm text-graphite-2">{detail}</span>}
+      </span>
       <span className="flex items-center gap-4">
         <button type="button" aria-label={`Menos ${noun}`} disabled={value <= min} onClick={() => onChange(value - 1)} className={step}>
           <Minus weight="bold" className="size-4" />
@@ -202,7 +205,7 @@ export function AdjustBase({ base }: { base: Base }) {
                   ¿Qué lleva?
                 </h2>
                 {counters.map((kind) => (
-                  <Counter key={kind} kind={kind} value={counts[kind]} min={limits[kind].min} max={limits[kind].max} onChange={(next) => change(kind, next)} />
+                  <Counter key={kind} kind={kind} value={counts[kind]} detail={kind === 'door' ? doorsDetail(cabinet) : undefined} min={limits[kind].min} max={limits[kind].max} onChange={(next) => change(kind, next)} />
                 ))}
                 <p className="text-sm text-graphite-2" aria-live="polite">
                   {countMessage ?? 'Lo que se puede cambiar lo dice la ficha de este mueble.'}
