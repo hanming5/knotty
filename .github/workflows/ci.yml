@@ -29,11 +29,42 @@ jobs:
       - run: npm run build
       - run: node scripts/brand/verify.mjs
 
+  # The browser suite only matters when something the app is built from changed: prose alone skips it.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        # Prompts under src/ are .md too, so only docs/, the Markdown in design/ and the root's Markdown count as prose.
+        run: |
+          if git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -qvE '^(docs/|design/.*\.md$|[^/]+\.md$)'; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "app=false" >> "$GITHUB_OUTPUT"
+          fi
+
   e2e:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
+    # The tests are fully parallel, so each shard takes a third of them; one shard failing must not cancel the others' evidence.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    name: e2e (${{ matrix.shard }}/3)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,12 +87,14 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: ./node_modules/.bin/playwright install-deps chromium
       - name: Run Playwright E2E suite
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard="${SHARD}/3"
+        env:
+          SHARD: ${{ matrix.shard }}
       - name: Upload Playwright failure artifacts
         if: ${{ !cancelled() && failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             e2e/report
             e2e/results

@@ -66,7 +66,7 @@ npx playwright install chromium   # once
 npm run test:e2e                  # builds the app, serves it and runs e2e/ (~40 s locally)
 ```
 
-`npm run test:e2e` runs on demand locally (~40 s) and automatically in CI on pull requests (under SwiftShader). It verifies both the Spanish UI (roles and texts, so a text changed on purpose fails the flow that reads it) and that the 3D `<canvas>` mounts without falling back to `SceneBoundary`, and fails on unexpected browser `pageerror` or `console.error`. A failure leaves a trace in `e2e/results/` (`npx playwright show-trace <trace.zip>`). The helpers in `e2e/helpers.ts` are the steps a person takes; a new flow reuses them.
+`npm run test:e2e` runs on demand locally (~40 s) and automatically in CI on pull requests (under SwiftShader), split in three parallel shards (`--shard=1/3`). A PR that only changes `docs/`, the Markdown in `design/` or the root's Markdown skips it; prompts under `src/` are Markdown too and still run it. It verifies both the Spanish UI (roles and texts, so a text changed on purpose fails the flow that reads it) and that the 3D `<canvas>` mounts without falling back to `SceneBoundary`, and fails on unexpected browser `pageerror` or `console.error`. A failure leaves a trace in `e2e/results/` (`npx playwright show-trace <trace.zip>`). The helpers in `e2e/helpers.ts` are the steps a person takes; a new flow reuses them.
 
 ### 3. The bench without an expert (free, seconds)
 
