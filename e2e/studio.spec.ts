@@ -1,4 +1,4 @@
-import { ask, expect, openInStudio, studioMeasures, studioTitle, test, type Page } from './helpers'
+import { ask, expect, openCatalog, openInStudio, studioMeasures, studioTitle, test, type Page } from './helpers'
 
 test('a ficha opens in the Studio with the conversation ready', async ({ page }) => {
   await openInStudio(page, 'Librero abierto')
@@ -71,24 +71,41 @@ test.describe('the spotlight', () => {
     await expect(studioTitle(page)).toHaveText('Zapatera')
   })
 
-  test('asks first when the person would lose a change, and keeps it on «Conservar»', async ({ page }) => {
+  test('asks first when the person would lose a change, and keeps it on «Seguir con …»', async ({ page }) => {
     await openInStudio(page, 'Librero abierto')
     await ask(page, 'Hazlo de 120 cm de ancho')
     await expect(studioMeasures(page)).toContainText('1200 × 290 × 1950 mm')
     await pickShoeRack(page)
 
-    const dialog = page.getByRole('dialog', { name: '¿Cambiar a Zapatera?' })
+    const dialog = page.getByRole('dialog', { name: '¿Abrir Zapatera?' })
+    await expect(dialog).toContainText('Estás trabajando en «Librero abierto»')
     await expect(dialog.getByRole('button', { name: 'Descargar mi diseño' })).toBeVisible()
-    await dialog.getByRole('button', { name: 'Conservar' }).click()
-    // «Conservar» goes back to the search, still open, to pick something else.
+    await expect(dialog.getByRole('button', { name: 'Guardar en Mis muebles' })).toBeVisible()
+    await dialog.getByRole('button', { name: 'Seguir con Librero abierto' }).click()
+    // Asked from the search, keeping goes back to the search, still open, to pick something else.
     await expect(page.getByRole('combobox', { name: 'Buscar un mueble' })).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(studioTitle(page)).toHaveText('Librero abierto')
     await expect(studioMeasures(page)).toContainText('1200 × 290 × 1950 mm')
 
     await pickShoeRack(page)
-    await dialog.getByRole('button', { name: 'Cambiar', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Abrir Zapatera', exact: true }).click()
     await expect(studioTitle(page)).toHaveText('Zapatera')
+  })
+
+  test('keeping from a ficha\'s «Abrir en el Studio» closes the question, not into the search', async ({ page }) => {
+    await openInStudio(page, 'Librero abierto')
+    await ask(page, 'Hazlo de 120 cm de ancho')
+    await expect(studioMeasures(page)).toContainText('1200 × 290 × 1950 mm')
+    await openCatalog(page)
+    await page.getByRole('button', { name: /^Zapatera / }).first().click()
+    await page.getByRole('button', { name: 'Abrir en el Studio' }).click()
+
+    const dialog = page.getByRole('dialog', { name: '¿Abrir Zapatera?' })
+    await dialog.getByRole('button', { name: 'Seguir con Librero abierto' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page.getByRole('combobox', { name: 'Buscar un mueble' })).toBeHidden()
+    await expect(page.getByRole('heading', { name: 'Zapatera', level: 1 })).toBeVisible()
   })
 })
 

@@ -4,9 +4,10 @@ import { useRef, useState } from 'react'
 import { DESIGN_FILE_EXTENSION, type DesignFileRejection } from '../../domain/session/file'
 import { currentDesign, type DesignState } from '../../domain/session/state'
 import { useServices } from '../services'
-import { LOSS_NOTE, lossOf, type SwapLoss } from '../spotlight/swap'
+import { keepLabel, lossNote, lossOf, type SwapLoss } from '../spotlight/swap'
 import { useStore } from '../store'
 import { Button } from '../system/components'
+import { SaveFirst } from '../library/SaveFirst'
 import { DownloadFirst } from './DownloadFirst'
 
 const REJECTION: Record<DesignFileRejection, string> = {
@@ -23,6 +24,8 @@ export function OpenDesignFile({ className = '' }: { className?: string }) {
   const input = useRef<HTMLInputElement>(null)
   const [asking, setAsking] = useState<{ state: DesignState; loss: SwapLoss } | null>(null)
   const [rejection, setRejection] = useState<DesignFileRejection | null>(null)
+  const current = useStore((s) => s.state)
+  const openName = current ? currentDesign(current).name : null
 
   const read = async (file: File) => {
     setRejection(null)
@@ -62,14 +65,15 @@ export function OpenDesignFile({ className = '' }: { className?: string }) {
           <Dialog.Overlay className="scrim fixed inset-0 z-40 bg-graphite/50" />
           <Dialog.Content className="sheet fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-md flex-col gap-4 border-2 border-graphite bg-bone sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2">
             <Dialog.Title className="ink-band px-5 py-3 font-display text-2xl leading-tight font-semibold uppercase">¿Abrir {asking ? currentDesign(asking.state).name : 'el archivo'}?</Dialog.Title>
-            <Dialog.Description className="px-5 text-base text-graphite">{asking && LOSS_NOTE[asking.loss]}</Dialog.Description>
+            <Dialog.Description className="px-5 text-base text-graphite">{asking && lossNote(asking.loss, openName)}</Dialog.Description>
             <div className="flex flex-wrap justify-end gap-2 border-t-2 border-graphite px-5 py-3">
               <Dialog.Close asChild>
-                <Button variant="secondary">Conservar</Button>
+                <Button variant="secondary">{asking && keepLabel(asking.loss, openName)}</Button>
               </Dialog.Close>
+              {asking?.loss === 'design' && <SaveFirst onLeave={() => setAsking(null)} />}
               {asking?.loss === 'design' && <DownloadFirst />}
               <Button variant="danger" onClick={open}>
-                Abrir
+                {asking ? `Abrir ${currentDesign(asking.state).name}` : 'Abrir'}
               </Button>
             </div>
           </Dialog.Content>

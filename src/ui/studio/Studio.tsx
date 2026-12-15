@@ -39,7 +39,8 @@ import { ModelSwitch } from '../lab/ModelSwitch'
 import { fichaLink, optionsOf } from '../spotlight/link'
 import { shortcutLabel } from '../spotlight/shortcut'
 import { DownloadFirst } from '../files/DownloadFirst'
-import { LOSS_NOTE } from '../spotlight/swap'
+import { keepLabel, lossNote } from '../spotlight/swap'
+import { SaveFirst } from '../library/SaveFirst'
 import { RoomLauncher } from '../room/RoomLauncher'
 import { withPageTransition } from '../system/pageTransition'
 import { studioSource } from '../room/sources'
@@ -178,18 +179,22 @@ function PieceVisibility({ design, hidden }: { design: Design; hidden: number })
 
 function ConfirmNew({ children }: { children: ReactNode }) {
   const newDesign = useStore((s) => s.newDesign)
+  const state = useStore((s) => s.state)
+  const openName = state ? currentDesign(state).name : null
+  const [open, setOpen] = useState(false)
   return (
-    <Dialog.Root>
+    <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>{children}</Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="scrim fixed inset-0 z-40 bg-graphite/50" />
         <Dialog.Content className="sheet fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-sm flex-col gap-3 border-2 border-graphite bg-bone p-5 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2">
           <Dialog.Title className="font-display text-xl font-semibold">¿Empezar un diseño nuevo?</Dialog.Title>
-          <Dialog.Description className="text-sm text-graphite">{LOSS_NOTE.design}</Dialog.Description>
+          <Dialog.Description className="text-sm text-graphite">{lossNote('design', openName)}</Dialog.Description>
           <div className="mt-2 flex flex-wrap justify-end gap-2">
             <Dialog.Close asChild>
-              <Button variant="ghost">Conservar</Button>
+              <Button variant="ghost">{keepLabel('design', openName)}</Button>
             </Dialog.Close>
+            <SaveFirst onLeave={() => setOpen(false)} />
             <DownloadFirst />
             <Button variant="danger" onClick={newDesign}>
               Empezar de cero

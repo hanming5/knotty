@@ -30,3 +30,9 @@ export const LOSS_NOTE: Record<SwapLoss, string> = {
   capture: 'Se pierde lo que llevas escrito y las fotos que subiste.',
   analyzing: 'El experto está diseñando tu mueble: se cancela y se pierde.',
 }
+
+/** The loss note, saying first which design is open when that design is what would be lost. */
+export const lossNote = (loss: SwapLoss, openName: string | null) => (loss === 'design' && openName ? `Estás trabajando en «${openName}». ${LOSS_NOTE.design}` : LOSS_NOTE[loss])
+
+/** The button that keeps the open design names it, so the person knows what they keep. */
+export const keepLabel = (loss: SwapLoss, openName: string | null) => (loss === 'design' && openName ? `Seguir con ${openName}` : 'Conservar')

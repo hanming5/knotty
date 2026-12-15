@@ -15,9 +15,11 @@ import { Field, Input } from '../system/Field'
 import { verdictsOf, type Verdict } from '../lab/verdicts'
 import { linkedFicha } from './link'
 import { fragmentOf } from '../navigation/routes'
-import { LOSS_NOTE, lossOf, swapLoss, type Asking } from './swap'
+import { keepLabel, lossNote, lossOf, swapLoss, type Asking, type SwapLoss } from './swap'
 import { useLibraryCurrent } from '../library/places'
 import { DownloadFirst } from '../files/DownloadFirst'
+import { SaveFirst } from '../library/SaveFirst'
+import { currentDesign } from '../../domain/session/state'
 
 /** The thumbnails are built once: they only change with the app. */
 let built: { references: ReferenceStore; catalog: Catalog; cards: Card[] } | null = null
@@ -39,19 +41,20 @@ function Mark({ verdict }: { verdict: Verdict }) {
   )
 }
 
-function Question({ name, again, note, download, onKeep, onSwap }: { name: string; again: boolean; note: string; download: boolean; onKeep: () => void; onSwap: () => void }) {
+function Question({ name, again, loss, openName, onKeep, onLeave, onSwap }: { name: string; again: boolean; loss: SwapLoss; openName: string | null; onKeep: () => void; onLeave: () => void; onSwap: () => void }) {
   return (
     <>
-      <Dialog.Title className="ink-band px-5 py-3 font-display text-2xl leading-tight font-semibold uppercase">{again ? `¿Empezar ${name} de nuevo?` : `¿Cambiar a ${name}?`}</Dialog.Title>
-      <Dialog.Description className="px-5 text-base text-graphite">{note}</Dialog.Description>
+      <Dialog.Title className="ink-band px-5 py-3 font-display text-2xl leading-tight font-semibold uppercase">{again ? `¿Empezar ${name} de nuevo?` : `¿Abrir ${name}?`}</Dialog.Title>
+      <Dialog.Description className="px-5 text-base text-graphite">{lossNote(loss, openName)}</Dialog.Description>
       <div className="flex flex-wrap justify-end gap-2 border-t-2 border-graphite px-5 py-3">
         {/* A held Enter must not answer the question it just opened. */}
         <Button variant="secondary" autoFocus onKeyDown={(e) => e.repeat && e.preventDefault()} onClick={onKeep}>
-          Conservar
+          {keepLabel(loss, openName)}
         </Button>
-        {download && <DownloadFirst />}
+        {loss === 'design' && <SaveFirst onLeave={onLeave} />}
+        {loss === 'design' && <DownloadFirst />}
         <Button variant="danger" onClick={onSwap}>
-          {again ? 'Empezar de nuevo' : 'Cambiar'}
+          {again ? 'Empezar de nuevo' : `Abrir ${name}`}
         </Button>
       </div>
     </>
@@ -86,6 +89,8 @@ function Finder({ onDone }: { onDone: () => void }) {
     swapTo(example)
     onDone()
   }
+  // Asked from outside the search (a ficha's «Abrir en el Studio», a link): keeping goes back there, not into the search.
+  const keep = () => (ask ? onDone() : setAsking(null))
   const choose = ({ base }: Card) => {
     if (loss) setAsking({ name: base.name, code: base.code, example: base })
     else if (base.code === openCode) onDone()
@@ -205,12 +210,12 @@ function Finder({ onDone }: { onDone: () => void }) {
       className={`animate-appear fixed inset-x-3 top-3 z-50 mx-auto flex max-h-[calc(100dvh-1.5rem)] max-w-2xl flex-col overflow-hidden border-2 border-graphite bg-bone sm:top-[12vh] sm:max-h-[76dvh] ${question ? 'gap-4' : ''}`}
       {...(question ? {} : { 'aria-describedby': undefined })}
       onEscapeKeyDown={(e) => {
-        if (!asking) return
+        if (!asking || ask) return
         e.preventDefault()
         setAsking(null)
       }}
     >
-      {question ? <Question name={asking.name} again={asking.code === openCode} note={LOSS_NOTE[loss]} download={loss === 'design'} onKeep={() => setAsking(null)} onSwap={() => swap(asking.example)} /> : list()}
+      {question ? <Question name={asking.name} again={asking.code === openCode} loss={loss} openName={state ? currentDesign(state).name : null} onKeep={keep} onLeave={onDone} onSwap={() => swap(asking.example)} /> : list()}
     </Dialog.Content>
   )
 }

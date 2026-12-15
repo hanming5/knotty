@@ -9,7 +9,7 @@ import { Thumbnail } from '../capture/Thumbnail'
 import { DownloadFirst } from '../files/DownloadFirst'
 import { downloadDesign, downloadFailure } from '../files/download'
 import { useServices } from '../services'
-import { LOSS_NOTE, lossOf, type SwapLoss } from '../spotlight/swap'
+import { keepLabel, lossNote, lossOf, type SwapLoss } from '../spotlight/swap'
 import { useStore } from '../store'
 import { Button, IconButton } from '../system/components'
 import { ErrorText, Field, Input } from '../system/Field'
@@ -54,13 +54,13 @@ function NameForm({ label, start, action, onDone, onCancel }: { label: string; s
   )
 }
 
-function Confirm({ note, children, onCancel }: { note: string; children: ReactNode; onCancel: () => void }) {
+function Confirm({ note, keep = 'Conservar', children, onCancel }: { note: string; keep?: string; children: ReactNode; onCancel: () => void }) {
   return (
     <div className="flex flex-col gap-2" role="group" aria-label={note}>
       <p className="text-[15px] text-graphite">{note}</p>
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="secondary" onClick={onCancel}>
-          Conservar
+          {keep}
         </Button>
         {children}
       </div>
@@ -256,10 +256,10 @@ export function MyFurniture() {
                       </Confirm>
                     )}
                     {doing?.place === place && doing.what === 'open' && (
-                      <Confirm note={LOSS_NOTE[doing.loss]} onCancel={done}>
+                      <Confirm note={lossNote(doing.loss, openName)} keep={keepLabel(doing.loss, openName)} onCancel={done}>
                         {doing.loss === 'design' && <DownloadFirst />}
                         <Button variant="danger" onClick={() => void show(place)}>
-                          Abrir
+                          {saved ? `Abrir ${saved.name}` : 'Abrir'}
                         </Button>
                       </Confirm>
                     )}

@@ -12,8 +12,9 @@ import { useMediaQuery } from '../scene/preferences'
 import { cardsOf } from '../capture/cards'
 import { Thumbnail } from '../capture/Thumbnail'
 import { ANY, matches, ROOM_LABELS, sizeLine } from '../capture/catalog'
-import { LOSS_NOTE, lossOf, type SwapLoss } from '../spotlight/swap'
+import { keepLabel, lossNote, lossOf, type SwapLoss } from '../spotlight/swap'
 import { DownloadFirst } from '../files/DownloadFirst'
+import { SaveFirst } from '../library/SaveFirst'
 import { issues, nameOf, openingProblem, sizeOf, type Item } from '../../domain/furniture/room/layout'
 import { useRoom } from './store'
 import { baseSource, companions } from './sources'
@@ -234,6 +235,7 @@ export function Room() {
       return problem ? [problem] : []
     }) ?? []
   const current = useStore((s) => s.state)
+  const openName = current ? currentDesign(current).name : null
   const isCurrent = selectedItem?.kind === 'furniture' && !!current && selectedItem.source.design === currentDesign(current)
   const editedItem = panel === 'item' ? selected : null
   useEffect(() => {
@@ -473,11 +475,12 @@ export function Room() {
               <Dialog.Overlay className="fixed inset-0 z-50 bg-graphite/40" />
               <Dialog.Content className="fixed inset-x-4 top-1/2 z-50 mx-auto flex max-w-md -translate-y-1/2 flex-col border-2 border-graphite bg-bone text-graphite">
                 <Dialog.Title className="ink-band px-4 py-3 font-display text-2xl leading-tight font-semibold uppercase">¿Abrir este mueble en el Studio?</Dialog.Title>
-                <Dialog.Description className="px-4 py-4 text-base">{confirming && LOSS_NOTE[confirming]}</Dialog.Description>
+                <Dialog.Description className="px-4 py-4 text-base">{confirming && lossNote(confirming, openName)}</Dialog.Description>
                 <div className="flex flex-wrap justify-end gap-2 border-t-2 border-graphite px-4 py-3">
                   <Dialog.Close asChild>
-                    <Button variant="secondary">Conservar el actual</Button>
+                    <Button variant="secondary">{confirming && keepLabel(confirming, openName)}</Button>
                   </Dialog.Close>
+                  {confirming === 'design' && <SaveFirst onLeave={() => setConfirming(null)} />}
                   {confirming === 'design' && <DownloadFirst />}
                   <Button variant="danger" onClick={build}>
                     Abrir este mueble

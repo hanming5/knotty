@@ -11,7 +11,7 @@ import { verdictsOf } from '../lab/verdicts'
 import type { Services } from '../services'
 import { noLibrary } from '../../adapters/persistence/library'
 import { useStore } from '../store'
-import { swapLoss } from './swap'
+import { keepLabel, LOSS_NOTE, lossNote, swapLoss } from './swap'
 
 let saved: DesignState | null = null
 
@@ -73,6 +73,19 @@ describe('what swapping the furniture would lose', () => {
     useStore.getState().startCapture()
     expect(loss()).toBe('capture')
     expect(swapLoss('analyzing', null)).toBe('analyzing')
+  })
+})
+
+describe('the question before a loss', () => {
+  it('names the open design in the note and on the button that keeps it', () => {
+    expect(lossNote('design', 'Librero abierto')).toMatch(/^Estás trabajando en «Librero abierto»\. Se borran este diseño/)
+    expect(keepLabel('design', 'Librero abierto')).toBe('Seguir con Librero abierto')
+  })
+
+  it('keeps the plain words when what is lost is not a named design', () => {
+    expect(lossNote('capture', 'Librero abierto')).toBe(LOSS_NOTE.capture)
+    expect(keepLabel('analyzing', 'Librero abierto')).toBe('Conservar')
+    expect(keepLabel('design', null)).toBe('Conservar')
   })
 })
 
