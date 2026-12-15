@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from 'react'
 import type { MaterialLayout } from '../../domain/estimate/layout'
-import { sheetLabels } from './sheetLabels'
+import { sheetLabels, sheetNumber } from './sheetLabels'
 
 export const percent = (f: number) => `${Math.round(f * 100)} %`
 export const meters = (mm: number) => `${(mm / 1000).toLocaleString('es-MX', { maximumFractionDigits: 2 })} m`
@@ -46,6 +46,8 @@ export function SheetDiagram({ a, index, total, numbers, chosen, onChoose }: Pro
   const selected = onChoose && sheet.placed.find((piece) => piece.id === chosen)
   const trim = (a.sheet.length - a.usable.length) / 2
   const pattern = `rayado-${a.material}-${index}`
+  // The pieces that carry no name on the drawing, named under it so every number on the sheet can be read off.
+  const unnamed = sheet.placed.filter((c) => !sheetLabels(c.w, c.h, cutName(c, numbers), cutSize(c)).name)
   return (
     <figure className="flex flex-col gap-2">
       <figcaption className="flex flex-col gap-0.5">
@@ -85,7 +87,10 @@ export function SheetDiagram({ a, index, total, numbers, chosen, onChoose }: Pro
           const alone = number && !full.name ? sheetLabels(c.w, c.h, `${number}.`, size).name : null
           const short = alone && Math.min(alone, full.size ? full.size * 1.1 : 60)
           const labels = { name: full.name ?? short, size: full.size }
+          // Too small for a line: the number alone, turned along a piece that stands up.
+          const strip = number && !labels.name && !labels.size ? sheetNumber(c.w, c.h, `${number}.`) : null
           const cx = trim + c.x + c.w / 2
+          const cy = trim + c.y + c.h / 2
           const control = onChoose && {
             role: 'button',
             tabIndex: 0,
@@ -118,11 +123,21 @@ export function SheetDiagram({ a, index, total, numbers, chosen, onChoose }: Pro
                   )}
                 </text>
               )}
+              {strip && (
+                <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle" transform={strip.turned ? `rotate(-90 ${cx} ${cy})` : undefined} fontSize={strip.fontSize} fontWeight={600} fill="var(--color-brand-ink)" stroke={active ? '#e2c9a2' : 'none'} strokeWidth={active ? 14 : 0} style={{ paintOrder: 'stroke', fontFamily: 'var(--font-display)' }}>
+                  {`${number}.`}
+                </text>
+              )}
             </g>
           )
         })}
       </svg>
       </div>
+      {unnamed.length > 0 && (
+        <p className="text-sm text-graphite-2">
+          Solo con número: {unnamed.map((c) => `${cutName(c, numbers)}, ${cutSize(c)} mm`).join('; ')}.
+        </p>
+      )}
       {selected && (
         <p role="status" className="flex flex-wrap items-baseline justify-between gap-x-3 border-l-8 border-graphite py-1 pl-3">
           <span className="font-display text-xl font-semibold">{cutName(selected, numbers)}</span>

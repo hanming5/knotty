@@ -19,3 +19,15 @@ export function sheetLabels(w: number, h: number, name: string, size: string) {
     size: fit(size, 90, 0.24, MONO_EM, MIN_SIZE),
   }
 }
+
+// A strip like a kick or a divider still carries its number, smaller and turned along it if it stands up; the legend names it.
+const MIN_NUMBER = 30
+const NUMBER_ROOM = 8
+
+/** The number alone on a piece too small for a label line, along its longer side; null only when not even that fits. */
+export function sheetNumber(w: number, h: number, text: string): { fontSize: number; turned: boolean } | null {
+  const turned = h > w
+  const [along, across] = turned ? [h, w] : [w, h]
+  const fontSize = Math.floor(Math.min(110, across * 0.7, (along - 2 * NUMBER_ROOM) / (text.length * DISPLAY_EM)))
+  return fontSize >= MIN_NUMBER ? { fontSize, turned } : null
+}
