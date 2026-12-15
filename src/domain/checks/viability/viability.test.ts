@@ -87,4 +87,18 @@ describe('reviewViability', () => {
     expect(worst('viable', 'needs-changes')).toBe('needs-changes')
     expect(worst('not-viable', 'viable')).toBe('not-viable')
   })
+
+  it('a passing structure says every recommendation, and a sag tells the recommended limit from the one that fails', () => {
+    // Medium loads on a 600 mm bookcase: four shelves sag past span/360 but not past span/100.
+    const loaded = { ...exampleBookcase, dimensions: { ...exampleBookcase.dimensions, width: 600 }, pieces: exampleBookcase.pieces.map((p) => (p.normal === 'y' ? { ...p, load: 'medium' as const } : p)) }
+    const analysis = analyze(loaded, testCatalog)
+    if (!analysis.valid) throw new Error(analysis.errors[0].message)
+    const recommended = analysis.findings.filter((f) => f.severity === 'recommendation')
+    expect(recommended).toHaveLength(4)
+    const structure = checkOf(review(loaded), 'structure')
+    expect(structure).toMatchObject({ status: 'warning', title: 'Estructura revisada, con recomendaciones' })
+    expect(structure.detail).toMatch(/^Pasa la revisión, pero hay 4 mejoras recomendadas: /)
+    for (const f of recommended) expect(structure.detail).toContain(f.message)
+    expect(recommended[0].message).toMatch(/\(se recomienda hasta [\d.]+ mm; con más de [\d.]+ mm no pasa la revisión\)\.$/)
+  })
 })

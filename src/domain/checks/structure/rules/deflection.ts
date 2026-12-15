@@ -111,14 +111,17 @@ export const deflectionRule: Rule = (ctx) => {
     const severity = deflectionSeverity(delta, span)
     if (!severity) return []
     const limit = span / ASSUMPTIONS.deflectionLimit.recommended
+    const most = span / ASSUMPTIONS.deflectionLimit.critical
     const loadName = duration === 'passing' ? 'una persona encima' : LOAD_NAME[load]
     const beam = { span, depth, thickness, load, modulus, duration }
+    // Two limits, said apart: past the recommended one it still passes, past the most it does not.
+    const limits = `se recomienda hasta ${roundTo(limit)} mm; con más de ${roundTo(most)} mm no pasa la revisión`
     return [
       {
         code: 'R1_SAG',
         severity,
         pieces: [p.id],
-        message: `${p.name} se pandearía ~${roundTo(delta)} mm con ${loadName} en un claro de ${roundTo(span, 0)} mm (lo aceptable es hasta ${roundTo(limit)} mm).`,
+        message: `${p.name} se pandearía ~${roundTo(delta)} mm con ${loadName} en un claro de ${roundTo(span, 0)} mm (${limits}).`,
         // The longest span this board takes: a fact for the expert, not a way out.
         data: { span: roundTo(span, 0), depth: roundTo(depth, 0), thickness: thickness, load, sag: roundTo(delta), limit: roundTo(limit), modulus: modulus, maxSpan: roundTo(maxSpan(depth, thickness, load, modulus, duration), 0) },
         alternatives: alternatives(p, beam, grain, axis, ctx.catalog),

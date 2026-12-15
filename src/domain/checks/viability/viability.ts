@@ -186,7 +186,8 @@ function structure(r: Review): Check {
       title: 'Estructura revisada, con recomendaciones',
       status: 'warning',
       pieces: [...new Set(recommended.flatMap((h) => h.pieces))],
-      detail: `Pasa la revisión, pero hay ${recommended.length === 1 ? 'una mejora recomendada' : `${recommended.length} mejoras recomendadas`}: ${recommended[0].message}`,
+      // Every recommendation is said: counting five and naming one left the person looking for the other four.
+      detail: `Pasa la revisión, pero hay ${recommended.length === 1 ? 'una mejora recomendada' : `${recommended.length} mejoras recomendadas`}: ${recommended.map((h) => h.message).join(' ')}`,
     })
   return check({ id: 'structure', title: 'Estructura revisada', status: 'ok', detail: 'Repisas, uniones, estabilidad y base pasan la revisión estructural.' })
 }
