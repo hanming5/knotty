@@ -4,6 +4,7 @@ import { viewLabel } from '../../domain/furniture/reading/reading'
 import type { SpaceOverflow } from '../../domain/furniture/quick'
 import type { Repair } from '../../domain/editing/repair/repair'
 import type { Photo } from '../../ports/LLMProvider'
+import { WHERE_TO_EDIT } from '../../domain/furniture/modules/common'
 
 // What Knotty says in the chat, in its own voice, around what the expert answers.
 
@@ -76,4 +77,4 @@ export function redoRequest(first: string, before: Design, kind: DesignKind) {
 
 export const redone = (noun: string) => `Lo rehice como ${noun}. Lo anterior sigue en el historial.`
 
-export const partsStillOff = (difference: string) => `Ojo: ${difference.replace(/^Se/, 'se')} Si no es lo que querías, cámbialo con «Editar», arriba del mueble.`
+export const partsStillOff = (difference: string) => `Ojo: ${difference.replace(/^Se/, 'se')} Si no es lo que querías, cámbialo ${WHERE_TO_EDIT}.`

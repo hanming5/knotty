@@ -20,6 +20,7 @@ import { expertPlans, type ExpertResponse, type Photo, type ReconstructionReques
 import { CANCELLED, EXPERT_FAILED, doesNotFitSpace, estimatedMeasures, initialRequest, partsStillOff, leftUnresolved, reconstructFailed, redoRequest, redone, repairedOnMyOwn } from './copy'
 import { ExpertError, expertCall, traceEntry } from './expertCall'
 import { ATTEMPTS, type Kit, type OnProgress } from './kit'
+import { WHERE_TO_EDIT } from '../../domain/furniture/modules/common'
 
 /** `kind`: what the person said the furniture is, if they chose it. */
 type Input = { measures: Dimensions | null; space?: Partial<Dimensions> | null; photos: Photo[]; thumbnails: Thumbnail[]; notes: string; kind?: DesignKind | null }
@@ -292,7 +293,7 @@ export function createReconstruct(kit: Kit) {
       current: 1,
       requirements: [],
       decisions: [],
-      chat: [message('expert', plan ? `Aquí tienes una base de ${design.name.toLowerCase()}. ${design.notes} Cambia sus medidas y opciones con «Editar», arriba del mueble.` : `Aquí tienes un ${design.name.toLowerCase()} de ejemplo. ${design.notes} Pídeme cambios: el ancho, la carga, mover una repisa, reforzarlo…`, { version: 1, alone: true })],
+      chat: [message('expert', plan ? `Aquí tienes una base de ${design.name.toLowerCase()}. ${design.notes} Cambia sus medidas y opciones ${WHERE_TO_EDIT}.` : `Aquí tienes un ${design.name.toLowerCase()} de ejemplo. ${design.notes} Pídeme cambios: el ancho, la carga, mover una repisa, reforzarlo…`, { version: 1, alone: true })],
       thumbnails: [],
       proposal: null,
       review: null,

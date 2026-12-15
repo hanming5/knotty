@@ -12,6 +12,9 @@ import type { PlanRule } from './module'
 /** The board a module takes when its material is not in the catalog. */
 export const DEFAULT_THICKNESS = 18
 
+/** Where the chat sends the person to change a plan: the Studio's button reads «Exterior», and on a phone it is only its pencil. */
+export const WHERE_TO_EDIT = 'con el lápiz «Exterior», arriba del mueble'
+
 export const thicknessOf = (catalog: Catalog, material: string) => materialById(catalog, material)?.thickness ?? DEFAULT_THICKNESS
 
 /**

@@ -17,6 +17,7 @@ import { answerGiven, applyLabel, openQuestions, recovery, suggestionsFor } from
 import { Memory } from './Memory'
 import { ProposalFixButton } from './ProposalFix'
 import { Tray } from './Tray'
+import { WHERE_TO_EDIT } from '../../domain/furniture/modules/common'
 
 export const STAGES: Record<Stage, string> = {
   'reading-photos': 'Mirando la foto…',
@@ -265,7 +266,7 @@ export function Chat({ state }: { state: DesignState }) {
       <Tray items={state.tray} typed={!!text.trim()} onSend={send} />
       {!canAsk && (
         <div className="flex flex-wrap items-center justify-between gap-x-3 border-t border-line bg-kraft px-4 py-1" role="note">
-          <p className="text-sm text-graphite-2">Sin experto, Knotty entiende medidas, cantidades y opciones. Lo demás, en «Editar».</p>
+          <p className="text-sm text-graphite-2">Sin experto, Knotty entiende medidas, cantidades y opciones. Lo demás, {WHERE_TO_EDIT}.</p>
           <Button variant="ghost" className="min-h-11 px-2 text-sm" onClick={() => openConnect(true)}>
             Conectar experto <ArrowRight weight="bold" />
           </Button>
