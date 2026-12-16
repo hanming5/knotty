@@ -14,6 +14,16 @@ export function askToPersist() {
   void navigator.storage?.persist?.().catch(() => false)
 }
 
+/** Where saving before a swap keeps the open design: the place it belongs to, else the first empty one; null when all of them hold other designs, and the person picks in «Mis muebles». */
+export function placeToKeep(places: readonly (SavedDesign | null)[], current: { place: number | null }): number | null {
+  if (current.place !== null) return current.place
+  const empty = places.indexOf(null)
+  return empty < 0 ? null : empty + 1
+}
+
+/** The places that keep a version of a ficha. */
+export const savedOf = (places: readonly (SavedDesign | null)[], code: string | null | undefined): SavedDesign[] => (code ? places.filter((p): p is SavedDesign => p?.ficha === code) : [])
+
 export function useLibraryPlaces(): readonly (SavedDesign | null)[] {
   const { library } = useServices()
   const subscribe = useCallback((cb: () => void) => library.subscribe(cb), [library])

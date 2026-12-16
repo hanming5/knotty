@@ -9,6 +9,8 @@ export interface SavedDesign {
   name: string
   savedAt: string
   design: Design
+  /** The code of the ficha it was opened from; absent for a design from photos or words, and in places saved before it was kept. */
+  ficha?: string
 }
 
 /** The places where the person keeps designs on purpose, beside the open one that saves itself. Places are numbered from 1. */

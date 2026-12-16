@@ -59,7 +59,7 @@ function readSummary(raw: unknown): SavedDesign | null {
     if (!isObject(raw) || typeof raw.place !== 'number' || !isPlace(raw.place) || typeof raw.name !== 'string' || typeof raw.savedAt !== 'string' || !isObject(raw.design)) return null
     const parsed = Design.safeParse(migrateDesign(raw.design))
     if (!parsed.success) return null
-    return { place: raw.place, name: raw.name, savedAt: raw.savedAt, design: parsed.data }
+    return { place: raw.place, name: raw.name, savedAt: raw.savedAt, design: parsed.data, ...(typeof raw.ficha === 'string' ? { ficha: raw.ficha } : {}) }
   } catch {
     return null
   }
@@ -76,6 +76,7 @@ function recoverSummary(place: number, rawState: unknown, name: string | undefin
       name: name || version.design.name,
       savedAt: version.date || now(),
       design: version.design,
+      ...(parsed.data.ficha ? { ficha: parsed.data.ficha.code } : {}),
     }
   } catch {
     return null
@@ -216,7 +217,7 @@ export async function createIndexedLibrary(db: IDBDatabase, open: OpenDesign, no
       if (!state || !isPlace(place)) return Promise.resolve(false)
       const epoch = sessionEpoch
       return later(async () => {
-        const summary: SavedDesign = { place, name, savedAt: now(), design: currentDesign(state) }
+        const summary: SavedDesign = { place, name, savedAt: now(), design: currentDesign(state), ...(state.ficha ? { ficha: state.ficha.code } : {}) }
         const next: Current = { place, saved: true }
         const ownsBefore = sessionEpoch === epoch && open.state() !== null
         try {

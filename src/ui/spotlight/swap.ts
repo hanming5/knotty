@@ -7,6 +7,8 @@ export interface Asking {
   name: string
   code: string | null
   example: Example
+  /** Set when what opens is the person's version kept in this place of «Mis muebles», not the ficha. */
+  place?: number
 }
 
 /** What swapping the furniture throws away, so the spotlight asks first; null when nothing of the person's is lost. */

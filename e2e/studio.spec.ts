@@ -80,7 +80,7 @@ test.describe('the spotlight', () => {
     const dialog = page.getByRole('dialog', { name: '¿Abrir Zapatera?' })
     await expect(dialog).toContainText('Estás trabajando en «Librero abierto»')
     await expect(dialog.getByRole('button', { name: 'Descargar mi diseño' })).toBeVisible()
-    await expect(dialog.getByRole('button', { name: 'Guardar en Mis muebles' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Guardar y abrir Zapatera' })).toBeVisible()
     await dialog.getByRole('button', { name: 'Seguir con Librero abierto' }).click()
     // Asked from the search, keeping goes back to the search, still open, to pick something else.
     await expect(page.getByRole('combobox', { name: 'Buscar un mueble' })).toBeFocused()
@@ -91,6 +91,23 @@ test.describe('the spotlight', () => {
     await pickShoeRack(page)
     await dialog.getByRole('button', { name: 'Abrir Zapatera', exact: true }).click()
     await expect(studioTitle(page)).toHaveText('Zapatera')
+  })
+
+  test('saves the change and opens the other piece in one step, and the search brings the change back', async ({ page }) => {
+    await openInStudio(page, 'Librero abierto')
+    await ask(page, 'Hazlo de 120 cm de ancho')
+    await expect(studioMeasures(page)).toContainText('1200 × 290 × 1950 mm')
+    await pickShoeRack(page)
+    await page.getByRole('dialog', { name: '¿Abrir Zapatera?' }).getByRole('button', { name: 'Guardar y abrir Zapatera' }).click()
+    await expect(studioTitle(page)).toHaveText('Zapatera')
+
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.getByRole('combobox', { name: 'Buscar un mueble' }).fill('librero abierto')
+    const mine = page.getByRole('option', { name: /^Tu versión: «Librero abierto»/ })
+    await expect(mine).toContainText('120 × 29 × 195 cm')
+    await mine.click()
+    await expect(studioTitle(page)).toHaveText('Librero abierto')
+    await expect(studioMeasures(page)).toContainText('1200 × 290 × 1950 mm')
   })
 
   test('keeping from a ficha\'s «Abrir en el Studio» closes the question, not into the search', async ({ page }) => {

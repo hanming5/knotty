@@ -7,6 +7,7 @@ import { testCatalog } from '../../domain/furniture/fixtures/catalog.test-util'
 import { testReferences } from '../../domain/furniture/fixtures/references.test-util'
 import { currentDesign } from '../../domain/session/state'
 import { lossOf } from '../spotlight/swap'
+import { placeToKeep, savedOf } from './places'
 import { useStore } from '../store'
 import { testServices } from '../store/services.test-util'
 
@@ -90,6 +91,26 @@ describe('keeping designs in «Mis muebles»', () => {
     expect(await store().removePlace(1)).toBe(true)
     expect(store().state).not.toBeNull()
     expect(lossOf(store())).toBe('design')
+  })
+
+  it('remembers the ficha a kept design came from, so the spotlight can offer it beside the ficha', async () => {
+    store().swapTo(ficha)
+    await store().saveToPlace(2, 'Mi alacena')
+    store().fromExample(own)
+    expect(savedOf(library().places(), ficha.code).map((p) => p.name)).toEqual(['Mi alacena'])
+    expect(savedOf(library().places(), 'KC-NADA-01')).toEqual([])
+  })
+
+  it('keeps the open design in its own place before a swap, else in the first empty one, and nowhere when all are taken', async () => {
+    const empty = library().places()
+    expect(placeToKeep(empty, { place: null })).toBe(1)
+    store().fromExample(own)
+    await store().saveToPlace(1, 'Mi librero')
+    expect(placeToKeep(library().places(), library().current())).toBe(1)
+    store().swapTo(ficha)
+    expect(placeToKeep(library().places(), library().current())).toBe(2)
+    const full = library().places().map((p, i) => p ?? { ...library().places()[0]!, place: i + 1 })
+    expect(placeToKeep(full, { place: null })).toBeNull()
   })
 
   it('throws away the open design without touching the places', async () => {

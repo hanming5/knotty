@@ -54,6 +54,15 @@ describe('the places of the library', () => {
     expect(await again.library.read(2)).toEqual(named('Librero'))
   })
 
+  it('keeps the ficha a design came from with its place, also after a restart', async () => {
+    const factory = new IDBFactory()
+    const repo = await start(factory)
+    repo.save({ ...named('Librero'), ficha: { code: 'KC-LIB-03', version: 3 } })
+    expect(await repo.library.saveTo(1, 'Mi librero')).toBe(true)
+    await repo.settled()
+    expect((await start(factory)).library.places()[0]?.ficha).toBe('KC-LIB-03')
+  })
+
   it('knows the place no longer holds the open design once it changes, also after a restart', async () => {
     const factory = new IDBFactory()
     const repo = await start(factory)
