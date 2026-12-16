@@ -123,6 +123,12 @@ describe('Materials next step', () => {
     expect(guide(state)).toContain('la lista no incluye los taquetes')
   })
 
+  it('explains the trade words of the purchase where they first appear', async () => {
+    const markup = renderMaterials(await settled())
+    for (const word of ['Cubrecanto', 'Desperdicio']) expect(markup).toContain(`Qué es ${word}`)
+    expect(markup).toContain('Cómo corta tu maderería')
+  })
+
   it('orders decisions and purchases before the final guide action', async () => {
     const markup = renderMaterials(await settled())
     const order = ['Comprobaciones de Knotty', 'Herrajes y consumibles<', 'Lista de corte<', 'Guía y lista para llevar', 'Ver guía de cortes'].map((text) => markup.indexOf(text))

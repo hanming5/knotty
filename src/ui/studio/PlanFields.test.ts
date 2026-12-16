@@ -58,3 +58,11 @@ describe('the drawings of a choice', () => {
     expect(Object.keys(CABINET_LABELS.construction.drawerFronts.options).filter((mount) => !(mount in CELL_DIAGRAMS.drawerFronts))).toEqual([])
   })
 })
+
+describe('the trade words of the form', () => {
+  it('offer the glossary beside the field that names them', () => {
+    const [[, plan]] = benchVariantsOf('cabinet')
+    const markup = render(MODULES.cabinet as unknown as FurnitureModule<FurniturePlan>, { ...(plan as FurniturePlan), base: 'kick' } as FurniturePlan)
+    for (const word of ['Triplay', 'Canto', 'Zoclo', 'Armado']) expect(markup).toContain(`Qué es ${word}`)
+  })
+})

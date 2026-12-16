@@ -1,4 +1,6 @@
-import type { ComponentType, ReactNode } from 'react'
+import { useState, type ComponentType, type ReactNode } from 'react'
+import { TERMS, type TermKey } from '../glossary'
+import { HelpButton, HelpPanel } from '../system/Help'
 import { boardsFor } from '../../domain/materials/catalog'
 import { isVisible, type CustomValues, type FieldSpec } from '../../domain/furniture/modules/fields'
 import type { FurnitureModule } from '../../domain/furniture/modules/module'
@@ -36,12 +38,16 @@ export type PlanChange<P> = (plan: P, typed?: string) => void
 // A field's name heads its box, as on a printed form (UI-93): condensed capitals, ink.
 const HEAD = 'flex items-center gap-1 font-display text-xl leading-tight font-semibold uppercase text-graphite'
 
-function Row({ label, lock, children }: { label: string; lock: ReactNode; children: ReactNode }) {
+/** The fields whose name is a trade word a beginner may not know, by key: their label carries the glossary's help. */
+const FIELD_TERMS: Partial<Record<string, TermKey>> = { edges: 'edge', material: 'plywood', kick: 'kick', assembly: 'assembly' }
+
+function Row({ label, lock, help, children }: { label: string; lock: ReactNode; help?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 text-sm">
       <span className={HEAD}>
         {lock}
         {label}
+        {help}
       </span>
       {children}
     </div>
@@ -50,7 +56,12 @@ function Row({ label, lock, children }: { label: string; lock: ReactNode; childr
 
 function Control<P>({ field, plan, onChange, locks }: { field: FieldSpec<P>; plan: P; onChange: PlanChange<P>; locks?: Locks }) {
   const { catalog } = useServices()
+  const [helpOpen, setHelpOpen] = useState(false)
   if (!isVisible(field, plan)) return null
+  const termKey = 'key' in field ? FIELD_TERMS[field.key] : undefined
+  const term = termKey ? TERMS[termKey] : null
+  const help = term && <HelpButton term={term} open={helpOpen} onToggle={() => setHelpOpen((o) => !o)} />
+  const helpPanel = term && helpOpen && <HelpPanel term={term} onClose={() => setHelpOpen(false)} />
   const lock = (f: { key: string; label: string; ariaLabel?: string; lockedByDefault?: boolean }) => {
     if (!locks) return null
     const locked = locks.locked(f)
@@ -97,13 +108,18 @@ function Control<P>({ field, plan, onChange, locks }: { field: FieldSpec<P>; pla
               <span className={HEAD}>
                 {lock(field)}
                 {field.label}
+                {help}
               </span>
+              {helpPanel}
               <OptionCards {...control} diagrams={diagrams} />
             </>
           ) : (
-            <Row label={field.label} lock={lock(field)}>
-              <Segmented {...control} />
-            </Row>
+            <>
+              <Row label={field.label} lock={lock(field)} help={help}>
+                <Segmented {...control} />
+              </Row>
+              {helpPanel}
+            </>
           )}
           {hint && <p className="text-sm leading-snug text-graphite-2">{hint}</p>}
         </div>
@@ -111,9 +127,12 @@ function Control<P>({ field, plan, onChange, locks }: { field: FieldSpec<P>; pla
     }
     case 'material':
       return (
-        <Row label={field.label} lock={lock(field)}>
-          <Segmented label={field.ariaLabel ?? field.label} value={field.get(plan)} options={boardsFor(catalog, field.use).map((m) => [m.id, `${m.thickness} mm`])} onChange={(v) => onChange(field.set(plan, v))} />
-        </Row>
+        <div className="flex flex-col gap-2">
+          <Row label={field.label} lock={lock(field)} help={help}>
+            <Segmented label={field.ariaLabel ?? field.label} value={field.get(plan)} options={boardsFor(catalog, field.use).map((m) => [m.id, `${m.thickness} mm`])} onChange={(v) => onChange(field.set(plan, v))} />
+          </Row>
+          {helpPanel}
+        </div>
       )
     case 'stepper':
       return (

@@ -124,6 +124,7 @@ El contrafrente y la trasera del cajón a veces se cortan iguales, pero no son c
 
 | Término recomendado | Definición | Otros nombres | Inglés | Confusión | Conf. |
 |---|---|---|---|---|---|
+| **Armado** | Cómo se unen las piezas del mueble: **fijo**, pegado y atornillado, que ya no se desarma; o **desarmable**, con pernos o minifix, para moverlo por partes. | armar, ensamblar, desarmable | assembly / knock-down | En Knotty «Armado» es la opción fijo o desarmable; los pasos para armarlo están en «Armado por fases» de la guía. | ⚠️ |
 | **Dimensionar** | Cortar un tablero en piezas a medida final. Servicio de madererías y tiendas [14]. | dimensionado, cortar a medida, despiezar | cut to size | «Tablero dimensionado» también es un producto ya cortado de tienda [19]. | ✅ [14][19] |
 | **Refilar** | Quitar el canto de fábrica (golpeado, no escuadrado) de la hoja antes de dimensionar. Al planear el acomodo se descuentan unos 15 mm por lado. | refilado, emparejar | trim / edge trim | La hoja «útil» es menor que la nominal. | ⚠️ |
 | **Corte (ancho de)** | Lo que se come la sierra en cada corte: 3–4 mm; para planear se usan 4 mm. | trazo, «lo que se come la sierra» | kerf | Si no se descuenta, la última pieza de la tira sale corta. | ⚠️ [21] |

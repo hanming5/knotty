@@ -50,6 +50,20 @@ export const TERMS = {
   stretcher: { name: 'Travesaño', meaning: 'Tira horizontal angosta que une los laterales (arriba al frente, arriba atrás o abajo) en lugar de un techo o piso completo.' },
   subfront: { name: 'Contrafrente', meaning: 'Tablero de la caja del cajón que queda detrás del frente visible; el frente se atornilla desde adentro a él.' },
   banding: { name: 'Cubrecanto', meaning: 'Tira delgada que tapa el canto del tablero. En triplay, de chapa de madera.' },
+  plywood: {
+    name: 'Triplay',
+    meaning: 'Tablero de chapas delgadas de madera pegadas con la fibra cruzada. La hoja estándar mide 1220 × 2440 mm.',
+    note: '«Triplay» no quiere decir 3 capas: el de 18 mm tiene más.',
+  },
+  assembly: {
+    name: 'Armado',
+    meaning: 'Cómo se unen las piezas del mueble: fijo, pegado y atornillado, que ya no se desarma; o desarmable, con pernos o minifix, para moverlo por partes.',
+  },
+  waste: {
+    name: 'Desperdicio',
+    meaning: 'Lo que se pierde de la hoja: el refilado, el ancho de cada corte y los pedazos que no alcanzan para otra pieza.',
+    note: 'El sobrante a veces sirve para piezas chicas o refuerzos.',
+  },
   camLock: { name: 'Minifix', meaning: 'Herraje de excéntrica y perno; une y se desarma.' },
 } as const satisfies Record<string, Term>
 

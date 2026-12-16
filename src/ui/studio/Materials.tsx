@@ -136,9 +136,9 @@ function CutSettings({ base }: { base: LayoutSettings }) {
   return (
     <details className="text-sm">
       <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium">
-        <Sliders /> Opciones de la maderería
+        <Sliders /> Cómo corta tu maderería
       </summary>
-      <p className="mb-2 text-xs leading-relaxed text-graphite-2">Usa los valores del catálogo, salvo que tu maderería indique otros. Cambiarlos recalcula las hojas y requiere otra revisión.</p>
+      <p className="mb-2 text-xs leading-relaxed text-graphite-2">Lo que la maderería descuenta al cortar tus piezas. Usa los valores del catálogo, salvo que tu maderería indique otros. Cambiarlos recalcula las hojas y requiere otra revisión.</p>
       <div className="mt-1 grid grid-cols-3 gap-2">
         {keys.map((key) => (
           <Field
@@ -343,6 +343,8 @@ export function Materials({ state, design, geo, catalog, instead, onRequest }: {
   }, [state, design, geo, purchase, effective])
   const anchor = useMemo(() => heldByAnchor(design, geo, catalog), [design, geo, catalog])
   const [anyway, setAnyway] = useState<string | null>(null)
+  // One help open at a time on the page's trade words: a cost row by its label, a sheet's waste by its material.
+  const termHelp = useHelp<string>()
   const base = (id: string) => [...catalog.materials, ...catalog.hardware, ...catalog.finishes].find((x) => x.id === id)?.price ?? null
   const totalSheets = purchase.sheets.reduce((s, h) => s + h.sheets, 0)
   const own = Object.keys(settings.prices).length
@@ -389,12 +391,18 @@ export function Materials({ state, design, geo, catalog, instead, onRequest }: {
       <dl className="flex max-w-3xl flex-col divide-y divide-line border-y-2 border-graphite" aria-label="De qué se compone">
         {parts.map((p) => (
           <div key={p.label} className="flex flex-wrap items-baseline gap-x-3 py-2">
-            <dt className="flex-1 text-base">
+            <dt className="flex flex-1 items-center text-base">
               {p.label}
+              {p.label === TERMS.banding.name && <HelpButton term={TERMS.banding} open={termHelp.open === p.label} onToggle={() => termHelp.toggle(p.label)} />}
               {p.detail && <span className="ml-2 text-sm text-graphite-2">{p.detail}</span>}
             </dt>
             <dd className="numerals text-base font-medium">{p.cost === null ? 'Sin precio' : `~${formatPrice(p.cost)}`}</dd>
             {p.missing.length > 0 && <dd className="basis-full text-sm text-graphite-2">{`${p.cost === null ? '' : `No incluye ${p.missing.join(', ')}. `}Pon el precio de tu tienda en «${p.priced}».`}</dd>}
+            {termHelp.open === p.label && (
+              <dd className="basis-full">
+                <HelpPanel term={TERMS.banding} onClose={termHelp.close} />
+              </dd>
+            )}
           </div>
         ))}
       </dl>
@@ -491,8 +499,11 @@ export function Materials({ state, design, geo, catalog, instead, onRequest }: {
                 <span className="numerals font-semibold">{h.cost === null ? '—' : `${h.material.id in settings.prices ? '' : '~'}${formatPrice(h.cost)}`}</span>
                 <span><Price id={h.material.id} value={h.material.price} base={base(h.material.id)} unit="por hoja" /></span>
                 <span className="numerals">{meters(h.material.sheet.width)} × {meters(h.material.sheet.length)}</span>
-                <span className="numerals">desperdicio {percent(h.waste)}</span>
+                <span className="numerals">
+                  desperdicio {percent(h.waste)} <HelpButton term={TERMS.waste} open={termHelp.open === h.material.id} onToggle={() => termHelp.toggle(h.material.id)} />
+                </span>
               </div>
+              {termHelp.open === h.material.id && <HelpPanel term={TERMS.waste} onClose={termHelp.close} />}
               {a.unplaced.length > 0 && <p className="flex items-center gap-1.5 border-l-8 border-graphite pl-4 text-sm font-semibold"><Warning weight="bold" aria-hidden /> No caben en una hoja: {a.unplaced.map((p) => p.name).join(', ')}. Cuentan como hoja aparte.</p>}
               <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
                 {a.sheets.map((_, i) => (
