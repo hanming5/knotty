@@ -437,6 +437,16 @@ export const OPTION_DIAGRAMS: Record<string, Record<string, ReactNode>> = {
   },
   edges: {
     banded: edged(<rect x="12" y="36" width="56" height="12" className={WOOD} />),
+    // The front edge banded; the board's end, at the right, with its plies in sight.
+    fronts: edged(
+      <>
+        <rect x="12" y="36" width="48" height="12" className={WOOD} />
+        <rect x="60" y="10" width="8" height="38" className="fill-bone stroke-graphite-2" />
+        {[62, 64, 66].map((x) => (
+          <line key={x} x1={x} y1="10" x2={x} y2="48" className="stroke-graphite" />
+        ))}
+      </>,
+    ),
     exposed: edged(PLIES),
   },
   'drawers.side': {

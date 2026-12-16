@@ -38,7 +38,7 @@ export const woodPart = <P extends { material: string; edges?: string }>(): Part
   side: 'outside',
   fields: ['material', 'edges'],
   joints: [],
-  summary: (plan, finish) => `Triplay de ${thickness(plan.material)} mm · ${finish}${plan.edges === 'exposed' ? ' · cantos a la vista' : ''}`,
+  summary: (plan, finish) => `Triplay de ${thickness(plan.material)} mm · ${finish}${plan.edges === 'exposed' ? ' · cantos a la vista' : plan.edges === 'fronts' ? ' · cubrecanto solo al frente' : ''}`,
 })
 
 /** The outside measures, for the kinds whose plan says them. */

@@ -94,6 +94,8 @@ describe('parseIntent', () => {
     ['sin cubrecanto', 'bookcase', edit('edges', 'exposed')],
     ['cantos a la vista', 'dining', edit('edges', 'exposed')],
     ['con los cantos a la vista', 'shoeRack', edit('edges', 'exposed')],
+    ['cubrecanto solo al frente', 'bookcase', edit('edges', 'fronts')],
+    ['cubrecanto solo en los frentes', 'sideboard', edit('edges', 'fronts')],
     ['repisas fijas', 'bookcase', edit('construction.shelves', 'fixed')],
     ['puertas embutidas', 'wallCabinet', edit('construction.doors', 'inset')],
     ['sin anclar', 'bookcase', edit('wallMounted', 'no')],

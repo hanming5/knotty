@@ -78,6 +78,34 @@ describe('what edges in sight take off the purchase', () => {
   })
 })
 
+describe('edge banding only on the fronts', () => {
+  const plan = testReferences.latest('KC-ESC-03')!.plan!
+  const [banded, fronts, exposed] = (['banded', 'fronts', 'exposed'] as const).map((edges) => FurniturePlan.parse({ ...plan, edges }))
+
+  it('bands each board only on its front edge, and doors and drawer fronts all around', () => {
+    const all = buildPlan(banded, testCatalog).design
+    const some = buildPlan(fronts, testCatalog).design
+    for (const p of some.pieces) {
+      const was = all.pieces.find((q) => q.id === p.id)!.edges
+      expect(p.edges).toEqual(p.role === 'door' || p.role === 'drawer-front' ? was : was.filter((e) => e === 'front'))
+    }
+    // The desk's top is banded all around and its drawer sides on top: those go; its drawer fronts keep their outline.
+    expect(all.pieces.find((p) => p.role === 'top')!.edges.length).toBe(4)
+    expect(some.pieces.find((p) => p.role === 'top')!.edges).toEqual(['front'])
+    expect(some.pieces.some((p) => p.role === 'drawer-front' && p.edges.length >= 4)).toBe(true)
+  })
+
+  it('buys less edge banding than banding every edge in sight, and more than none', () => {
+    const [a, b, c] = [banded, fronts, exposed].map((p) => purchaseOf(p).purchase.edgeBanding)
+    expect(b).toBeLessThan(a)
+    expect(b).toBeGreaterThan(c)
+  })
+
+  it('says the change', () => {
+    expect(describePlanChanges(banded, fronts)).toEqual(['cubrecanto solo al frente'])
+  })
+})
+
 describe('a piece banded or bared on top of the plan', () => {
   const plan = variant('cabinet')
   const edges = (id: string, value: Edge[]): Operation => ({ op: 'changeProperties', id, name: null, role: null, grain: null, load: null, support: null, edges: value, confidence: null })

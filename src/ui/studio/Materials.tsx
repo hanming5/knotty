@@ -6,7 +6,7 @@ import { isDrawerPart, wallOf, WALLS, type Design } from '../../domain/design/sc
 import type { Geometry } from '../../domain/design/resolve'
 import { anchoringAdvice, WALL_LABELS, type Anchoring } from '../../domain/estimate/anchoring'
 import { applySettings, type LayoutSettings, type Catalog } from '../../domain/materials/catalog'
-import { reviewSignature } from '../../application/useCases'
+import { currentPlan, reviewSignature } from '../../application/useCases'
 import { heldByAnchor } from '../../domain/checks/structure/rules/usage'
 import { counterLines, counterList } from '../../domain/estimate/counterList'
 import { estimatePurchase } from '../../domain/estimate/purchase'
@@ -228,15 +228,15 @@ function WallQuestion({ design, anchoring }: { design: Design; anchoring: Anchor
   )
 }
 
-/** The finish the person picks and what it takes: litres, containers and sandpaper. */
-function FinishSection({ design, geo, finish, base }: { design: Design; geo: Geometry; finish: FinishPurchase | null; base: (id: string) => number | null }) {
+/** The finish the person picks and what it takes: litres, containers and sandpaper. `open` for a design without a plan, whose finish is chosen only here (D79). */
+function FinishSection({ design, geo, finish, base, open }: { design: Design; geo: Geometry; finish: FinishPurchase | null; base: (id: string) => number | null; open: boolean }) {
   const choose = useStore((s) => s.chooseFinish)
   const settings = useStore((s) => s.catalogSettings)
   const chosen = FINISHES[finishOf(design)]
   const care = finishCare(finishOf(design))
   return (
     <>
-      <Section minor title="Acabado" aside={`${chosen.name} · Cambiar y ver insumos`}>
+      <Section minor title="Acabado" aside={`${chosen.name} · Cambiar y ver insumos`} open={open}>
         <div className="flex flex-col gap-3">
           <RadioGroup label="Acabado" className="flex flex-wrap gap-1.5">
             {FINISH_IDS.map((id) => (
@@ -550,7 +550,7 @@ export function Materials({ state, design, geo, catalog, instead, onRequest }: {
         </ul>
       </Section>
 
-      <FinishSection design={design} geo={geo} finish={purchase.finish} base={base} />
+      <FinishSection design={design} geo={geo} finish={purchase.finish} base={base} open={!currentPlan(state).plan} />
 
       <Section title="Lista de corte" aside={`${design.pieces.length} piezas`}>
         <div className="min-w-0">

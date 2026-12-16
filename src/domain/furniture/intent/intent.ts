@@ -445,6 +445,10 @@ const IDIOMS = new Map(
     'con minifix': 'desarmable con minifix',
     'con tornillos minifix': 'desarmable con minifix',
     'ancla al muro': 'anclado al muro',
+    // Three edge choices: «sin cubrecanto» no longer falls out as the opposite of «con cubrecanto».
+    'sin cubrecanto': 'cantos a la vista',
+    'cubrecanto solo en los frentes': 'cubrecanto solo al frente',
+    'cubrecanto solo en el frente': 'cubrecanto solo al frente',
     'atornillalo al muro': 'anclado al muro',
     ...Object.fromEntries(
       ['individual', 'matrimonial', 'queen', 'king'].flatMap((size) => [size, `cama ${size}`, `tamano ${size}`, `${size} size`, `cama ${size} size`].map((said) => [said, `colchon ${size}`])),

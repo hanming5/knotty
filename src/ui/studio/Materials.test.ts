@@ -6,6 +6,7 @@ import { analyze } from '../../domain/checks/analysis'
 import { exampleBookcase } from '../../domain/furniture/fixtures/bookcase'
 import { exampleWallCabinet } from '../../domain/furniture/fixtures/wallCabinet'
 import { exampleSideboard } from '../../domain/furniture/fixtures/references.test-util'
+import { currentPlan } from '../../application/useCases'
 import { testCatalog } from '../../domain/furniture/fixtures/catalog.test-util'
 import { currentDesign, DesignState, type PurchaseReview } from '../../domain/session/state'
 import { ServicesContext } from '../services'
@@ -127,6 +128,16 @@ describe('Materials next step', () => {
     const markup = renderMaterials(await settled())
     for (const word of ['Cubrecanto', 'Desperdicio']) expect(markup).toContain(`Qué es ${word}`)
     expect(markup).toContain('Cómo corta tu maderería')
+  })
+
+  it('opens the finish for a design without a plan, its only place to choose it, and keeps it folded for a ficha (D79)', async () => {
+    const planless = await settled()
+    expect(currentPlan(planless).plan).toBeNull()
+    expect(section(renderMaterials(planless), 'Acabado')).toEqual({ open: true })
+    const opened = services.useCases.openExample(exampleSideboard)
+    const ficha = { ...opened, review: await services.useCases.reviewPurchase(opened, testCatalog, new AbortController().signal) }
+    expect(currentPlan(ficha).plan).not.toBeNull()
+    expect(section(renderMaterials(ficha), 'Acabado')).toEqual({ open: false })
   })
 
   it('orders decisions and purchases before the final guide action', async () => {
