@@ -1,6 +1,6 @@
-import { CONTACT_TOLERANCE } from './boxes'
+import { CONTACT_TOLERANCE, overlap } from './boxes'
 import type { Geometry } from './resolve'
-import type { Axis, Design, Edge, EdgeProfileChoice } from './schema'
+import { isDrawerPart, type Axis, type Design, type Edge, type EdgeProfileChoice, type Piece } from './schema'
 import { contactBetween } from './validation/contact'
 
 // The four edges around a piece's face, and which of them rest against another piece: those cannot be seen, so they take no profile.
@@ -22,21 +22,46 @@ const FACE_EDGES: Record<Axis, Edge[]> = {
   z: ['top', 'left', 'right', 'bottom'],
 }
 
-/** For each edge of the piece's face, the piece it rests against, or null when it is free. */
+/** Share of an edge's length the pieces against it must cover for it to count as hidden: a strip left over still shows. */
+export const HIDDEN_COVERAGE = 0.95
+
+const isFront = (p: Piece) => p.role === 'door' || p.role === 'drawer-front'
+
+/** How much of [from, to] the spans cover together. */
+function covered(spans: [number, number][], from: number, to: number): number {
+  let total = 0
+  let reach = from
+  for (const [a, b] of spans.map(([a, b]): [number, number] => [Math.max(a, from), Math.min(b, to)]).sort((p, q) => p[0] - q[0])) {
+    if (b <= reach) continue
+    total += b - Math.max(a, reach)
+    reach = b
+  }
+  return total
+}
+
+/** For each edge of the piece's face, the fixed piece covering nearly all of it, or null when it is seen; a front opens, so it hides only the drawer it moves with. */
 export function edgeNeighbours(design: Design, geo: Geometry, pieceId: string): { edge: Edge; against: string | null }[] {
   const piece = design.pieces.find((p) => p.id === pieceId)
   const box = geo.boxes.get(pieceId)
   if (!piece || !box) return []
+  const byId = new Map(design.pieces.map((p) => [p.id, p]))
   return FACE_EDGES[piece.normal].map((edge) => {
     const { axis, end } = EDGE_SIDE[edge]
     const face = box[`${axis}${end}`]
-    const against = [...geo.boxes].find(([id, other]) => {
+    const along = (['x', 'y', 'z'] as Axis[]).find((a) => a !== piece.normal && a !== axis)!
+    const touching = [...geo.boxes].filter(([id, other]) => {
       if (id === pieceId) return false
+      const neighbour = byId.get(id)
+      if (neighbour && isFront(neighbour) && !isDrawerPart(piece)) return false
       const contact = contactBetween(pieceId, box, id, other)
       const facing = end ? other[`${axis}0`] : other[`${axis}1`]
       return contact?.axis === axis && Math.abs(facing - face) <= CONTACT_TOLERANCE
     })
-    return { edge, against: against?.[0] ?? null }
+    const from = box[`${along}0`]
+    const to = box[`${along}1`]
+    const hidden = covered(touching.map(([, o]) => [o[`${along}0`], o[`${along}1`]]), from, to) >= HIDDEN_COVERAGE * (to - from)
+    const widest = touching.sort(([, a], [, b]) => overlap(b, box, along) - overlap(a, box, along))[0]
+    return { edge, against: hidden ? widest[0] : null }
   })
 }
 

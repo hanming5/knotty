@@ -4,6 +4,10 @@ import { testCatalog } from '../furniture/fixtures/catalog.test-util'
 import { buildCabinet, DEFAULT_CONSTRUCTION, type CabinetPlan } from '../furniture/modules/cabinet'
 import { profileFit } from '../materials/edgeProfiles'
 import { edgeNeighbours, profiledEdges, withPieceProfiles } from './edges'
+import { exampleDesign } from '../furniture/examples'
+import { testReferences } from '../furniture/fixtures/references.test-util'
+import type { Geometry } from './resolve'
+import type { Design, Piece } from './schema'
 
 const plan = (top: CabinetPlan['construction']['top']): CabinetPlan => ({
   kind: 'cabinet',
@@ -37,6 +41,36 @@ describe('edges against another piece', () => {
 
   it('a side shows its front and its top when the top sits between them', () => {
     expect(against('between', 'side-left')).toEqual({ front: null, top: null, bottom: null, back: 'back' })
+  })
+})
+
+describe('edges only partly covered', () => {
+  // KC-LIB-03: overlay doors cover only the lower part of the sides; above them the front edges are seen, and doors open anyway.
+  it('a side with doors over its lower part still shows its front edge', () => {
+    const base = testReferences.home().find((b) => b.code === 'KC-LIB-03')!
+    const { design } = exampleDesign(base, testCatalog)
+    const { geo } = analyze(design, testCatalog)
+    const side = design.pieces.find((p) => p.role === 'side' && p.normal === 'x')!
+    const front = edgeNeighbours(design, geo!, side.id).find((n) => n.edge === 'front')
+    expect(front).toEqual({ edge: 'front', against: null })
+  })
+
+  // Two boxes standing side by side on the x axis: the tall one's right edge (along y) meets a short one.
+  const pair = (shortHeight: number) => {
+    const piece = (id: string) => ({ id, normal: 'z', role: 'side' }) as Piece
+    const design = { pieces: [piece('tall'), piece('short')] } as unknown as Design
+    const boxes = new Map([
+      ['tall', { x0: 0, x1: 300, y0: 0, y1: 1000, z0: 0, z1: 18 }],
+      ['short', { x0: 300, x1: 600, y0: 0, y1: shortHeight, z0: 0, z1: 18 }],
+    ])
+    return edgeNeighbours(design, { boxes } as unknown as Geometry, 'tall').find((n) => n.edge === 'right')!.against
+  }
+
+  it('is seen while a strip of it is left uncovered, and hidden once nearly all of it is covered', () => {
+    expect(pair(400)).toBeNull()
+    expect(pair(940)).toBeNull()
+    expect(pair(950)).toBe('short')
+    expect(pair(1000)).toBe('short')
   })
 })
 

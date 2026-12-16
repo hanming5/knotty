@@ -237,7 +237,7 @@ El canto tiene dos decisiones independientes: su **perfil** (la forma de la aris
 - Con router en triplay, una broca de espiral descendente deja el canto superior limpio [22] ✅.
 - Los barnices se adelgazan en las aristas vivas y se gastan ahí primero; redondear aunque sea 1 mm alarga la vida del acabado ⚠️.
 - El radio no puede pasar de la mitad del espesor; el bocel pide espesor ≥ 2r ⚠️.
-- Un perfil en un canto que queda contra otra pieza (el canto trasero de una Repisa contra la trasera) no se ve: no vale la pena ⚠️.
+- Un perfil en un canto que queda contra otra pieza (el canto trasero de una Repisa contra la trasera) no se ve: no vale la pena ⚠️. Solo cuenta como tapado si la otra pieza lo cubre casi entero (Knotty pide 95 % del largo): la tira que queda se ve. Una puerta o un frente de cajón no lo tapa, porque se abre; los cantos del casco detrás de puertas sobrepuestas se ven al abrir ⚠️.
 - Los perfiles se hacen en las aristas que el canto comparte con las caras grandes. Redondear una esquina en planta (por ejemplo, una cubierta con r = 25 mm) es otro corte, con caladora o router con plantilla ⚠️.
 - Redondeo y bocel piden router; un chaflán se puede hacer con cepillo o lija. Quien no tiene router puede pedir el servicio en la maderería ⚠️.
 
