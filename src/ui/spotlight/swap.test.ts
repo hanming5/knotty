@@ -11,7 +11,7 @@ import { verdictsOf } from '../lab/verdicts'
 import type { Services } from '../services'
 import { noLibrary } from '../../adapters/persistence/library'
 import { useStore } from '../store'
-import { keepLabel, LOSS_NOTE, lossNote, swapLoss } from './swap'
+import { keepLabel, LOSS_NOTE, lossNote, openSavedPlace, swapLoss } from './swap'
 
 let saved: DesignState | null = null
 
@@ -73,6 +73,19 @@ describe('what swapping the furniture would lose', () => {
     useStore.getState().startCapture()
     expect(loss()).toBe('capture')
     expect(swapLoss('analyzing', null)).toBe('analyzing')
+  })
+})
+
+describe('the saved design that is already open', () => {
+  it('is the saved place only in the Studio: from the home screen or a capture, choosing it still opens it', () => {
+    expect(openSavedPlace('studio', { place: 2, saved: true })).toBe(2)
+    expect(openSavedPlace('home', { place: 2, saved: true })).toBeNull()
+    expect(openSavedPlace('capture', { place: 2, saved: true })).toBeNull()
+  })
+
+  it('is none while the open design has changes since it was saved', () => {
+    expect(openSavedPlace('studio', { place: 2, saved: false })).toBeNull()
+    expect(openSavedPlace('studio', { place: null, saved: false })).toBeNull()
   })
 })
 

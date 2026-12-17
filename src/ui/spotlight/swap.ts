@@ -25,6 +25,9 @@ export function swapLoss(phase: Phase, state: DesignState | null, saved = false)
   return saved || asOpened(state) ? null : 'design'
 }
 
+/** The place whose saved design is open in the Studio, so choosing it again only closes the search; null on any other screen, where it still has to be opened. */
+export const openSavedPlace = (phase: Phase, current: { place: number | null; saved: boolean }) => (phase === 'studio' && current.saved ? current.place : null)
+
 export const lossOf = (s: Pick<Store, 'phase' | 'state' | 'services'>) => swapLoss(s.phase, s.state, s.services?.library.current().saved)
 
 export const LOSS_NOTE: Record<SwapLoss, string> = {

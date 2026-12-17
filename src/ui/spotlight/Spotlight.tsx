@@ -15,7 +15,7 @@ import { Field, Input } from '../system/Field'
 import { verdictsOf, type Verdict } from '../lab/verdicts'
 import { linkedFicha } from './link'
 import { fragmentOf } from '../navigation/routes'
-import { keepLabel, lossNote, lossOf, swapLoss, type Asking, type SwapLoss } from './swap'
+import { keepLabel, lossNote, lossOf, openSavedPlace, swapLoss, type Asking, type SwapLoss } from './swap'
 import { askToPersist, placeToKeep, savedOf, savedOn, useLibraryCurrent, useLibraryPlaces } from '../library/places'
 import type { SavedDesign } from '../../ports/DesignLibrary'
 import { DownloadFirst } from '../files/DownloadFirst'
@@ -126,7 +126,7 @@ function Finder({ onDone }: { onDone: () => void }) {
     else setAsking(null)
   }
   const choose = ({ card: { base }, saved }: Row) => {
-    if (saved && libraryCurrent.place === saved.place && libraryCurrent.saved) return onDone()
+    if (saved && saved.place === openSavedPlace(phase, libraryCurrent)) return onDone()
     const to: Asking = saved ? { name: `«${saved.name}»`, code: null, example: base, place: saved.place } : { name: base.name, code: base.code, example: base }
     if (loss) setAsking(to)
     else if (!saved && base.code === openCode) onDone()

@@ -110,6 +110,27 @@ test.describe('the spotlight', () => {
     await expect(studioMeasures(page)).toContainText('1200 × 290 × 1950 mm')
   })
 
+  test('the saved version opens from the home screen, where the design stays open', async ({ page }) => {
+    await openInStudio(page, 'Librero abierto')
+    await ask(page, 'Hazlo de 120 cm de ancho')
+    await expect(studioMeasures(page)).toContainText('1200 × 290 × 1950 mm')
+    await pickShoeRack(page)
+    await page.getByRole('dialog', { name: '¿Abrir Zapatera?' }).getByRole('button', { name: 'Guardar y abrir Zapatera' }).click()
+    await expect(studioTitle(page)).toHaveText('Zapatera')
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.getByRole('combobox', { name: 'Buscar un mueble' }).fill('librero abierto')
+    await page.getByRole('option', { name: /^Tu versión: «Librero abierto»/ }).click()
+    await expect(studioTitle(page)).toHaveText('Librero abierto')
+
+    await page.getByRole('button', { name: 'Inicio' }).click()
+    await expect(page.getByRole('heading', { name: 'Encuentra tu próximo mueble.' })).toBeVisible()
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.getByRole('combobox', { name: 'Buscar un mueble' }).fill('librero abierto')
+    await page.getByRole('option', { name: /^Tu versión: «Librero abierto»/ }).click()
+    await expect(studioTitle(page)).toHaveText('Librero abierto')
+    await expect(studioMeasures(page)).toContainText('1200 × 290 × 1950 mm')
+  })
+
   test('keeping from a ficha\'s «Abrir en el Studio» closes the question, not into the search', async ({ page }) => {
     await openInStudio(page, 'Librero abierto')
     await ask(page, 'Hazlo de 120 cm de ancho')
